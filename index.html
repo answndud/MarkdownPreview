@@ -8,22 +8,25 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;600&family=Noto+Sans+KR:wght@300;400;500;600&display=swap" rel="stylesheet">
     <!-- Highlight.js for code syntax -->
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github.min.css" id="hljs-theme-light">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css" id="hljs-theme-dark" disabled>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github.min.css" id="hljs-theme-light" integrity="sha384-eFTL69TLRZTkNfYZOLM+G04821K1qZao/4QLJbet1pP4tcF+fdXq/9CdqAbWRl/L" crossorigin="anonymous">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css" id="hljs-theme-dark" integrity="sha384-wH75j6z1lH97ZOpMOInqhgKzFkAInZPPSPlZpYKYTOqsaizPvhQZmAtLcPKXpLyH" crossorigin="anonymous" disabled>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js" integrity="sha384-F/bZzf7p3Joyp5psL90p/p89AZJsndkSoGwRpXcZhleCWhd8SnRuoYo4d0yirjJp" crossorigin="anonymous"></script>
     <!-- Marked.js for Markdown parsing -->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/marked/12.0.0/marked.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/marked-gfm-heading-id@3.2.0/lib/index.umd.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/marked-footnote@1.2.4/dist/index.umd.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/marked/12.0.0/marked.min.js" integrity="sha384-NNQgBjjuhtXzPmmy4gurS5X7P4uTt1DThyevz4Ua0IVK5+kazYQI1W27JHjbbxQz" crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/marked-gfm-heading-id@3.2.0/lib/index.umd.js" integrity="sha384-45yVXxIjcuCyLB7Bfn9mfvlCNOv0HsL0S/+DFSrD9tazdxe3wLg9GzuRB8wfLm8Q" crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/marked-footnote@1.2.4/dist/index.umd.js" integrity="sha384-zv7ONrAM78tHRNI92NXePUyXhJZsm8rOVU4vBq+06ZoXrieqD4NrLIm6SaarVZWO" crossorigin="anonymous"></script>
+    <!-- DOMPurify sanitizes rendered Markdown before it reaches the page -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.2.6/purify.min.js" integrity="sha384-JEyTNhjM6R1ElGoJns4U2Ln4ofPcqzSsynQkmEc/KGy6336qAZl70tDLufbkla+3" crossorigin="anonymous"></script>
     <!-- KaTeX for LaTeX math (parsed before Markdown escapes are consumed) -->
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.22/dist/katex.min.css">
-    <script src="https://cdn.jsdelivr.net/npm/katex@0.16.22/dist/katex.min.js"></script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.22/dist/katex.min.css" integrity="sha384-5TcZemv2l/9On385z///+d7MSYlvIEw9FuZTIdZ14vJLqWphw7e7ZPuOiCHJcFCP" crossorigin="anonymous">
+    <script src="https://cdn.jsdelivr.net/npm/katex@0.16.22/dist/katex.min.js" integrity="sha384-cMkvdD8LoxVzGF/RPUKAcvmm49FQ0oxwDF3BGKtDXcEc+T1b2N+teh/OJfpU0jr6" crossorigin="anonymous"></script>
     <!-- Direct visual PDF export (does not open the browser print dialog) -->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js" integrity="sha384-ZZ1pncU3bQe8y31yfZdMFdSpttDoPmOZg2wguVK9almUodir1PghgT0eY7Mrty8H" crossorigin="anonymous"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" integrity="sha384-JcnsjUPPylna1s1fvi1u12X5qjY5OL56iySh75FdtrwhO/SWXgMjoVqcKyIIWOLk" crossorigin="anonymous"></script>
     <script>
         (() => {
-            const savedTheme = localStorage.getItem('markdown-preview-theme');
+            let savedTheme = null;
+            try { savedTheme = localStorage.getItem('markdown-preview-theme'); } catch (e) { /* storage unavailable */ }
             const theme = savedTheme === 'dark' || savedTheme === 'light'
                 ? savedTheme
                 : (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
@@ -44,49 +47,45 @@
             margin: 0.5em 0;
         }
 
-        /* Light theme */
+        /* Browser-like colors; buttons keep the native (buttonface) look. */
         :root {
             color-scheme: light;
-            --bg-primary: #ffffff;
-            --bg-secondary: #f6f8fa;
-            --bg-card: #ffffff;
-            --bg-editor: #ffffff;
-            --accent-primary: #0969da;
-            --accent-secondary: #0550ae;
-            --text-primary: #24292f;
-            --text-secondary: #57606a;
-            --text-muted: #8c959f;
-            --border-color: #d0d7de;
-            --gradient-accent: linear-gradient(135deg, #0969da 0%, #0550ae 100%);
-            --code-bg: #f6f8fa;
-            --blockquote-border: #0969da;
-            --link-color: #0969da;
-            --table-border: #d0d7de;
-            --table-alt-bg: #f6f8fa;
-            --overlay-bg: rgba(246, 248, 250, 0.76);
-            --shadow-color: rgba(27, 31, 36, 0.14);
+            --bg-primary: white;
+            --bg-secondary: white;
+            --bg-card: white;
+            --bg-editor: white;
+            --accent-primary: #555;
+            --accent-secondary: #333;
+            --text-primary: black;
+            --text-secondary: black;
+            --text-muted: #555;
+            --border-color: #888;
+            --code-bg: #f3f3f3;
+            --blockquote-border: #888;
+            --link-color: #0000ee;
+            --table-border: #888;
+            --table-alt-bg: white;
+            --overlay-bg: rgba(255, 255, 255, 0.8);
         }
 
         :root[data-theme="dark"] {
             color-scheme: dark;
-            --bg-primary: #0d1117;
-            --bg-secondary: #161b22;
-            --bg-card: #161b22;
-            --bg-editor: #0d1117;
-            --accent-primary: #58a6ff;
-            --accent-secondary: #79c0ff;
-            --text-primary: #f0f6fc;
-            --text-secondary: #c9d1d9;
-            --text-muted: #8b949e;
-            --border-color: #30363d;
-            --gradient-accent: linear-gradient(135deg, #58a6ff 0%, #1f6feb 100%);
-            --code-bg: #161b22;
-            --blockquote-border: #58a6ff;
-            --link-color: #58a6ff;
-            --table-border: #30363d;
-            --table-alt-bg: #161b22;
-            --overlay-bg: rgba(13, 17, 23, 0.78);
-            --shadow-color: rgba(0, 0, 0, 0.42);
+            --bg-primary: #161616;
+            --bg-secondary: #161616;
+            --bg-card: #161616;
+            --bg-editor: #161616;
+            --accent-primary: #bbb;
+            --accent-secondary: #eee;
+            --text-primary: #eee;
+            --text-secondary: #eee;
+            --text-muted: #bbb;
+            --border-color: #888;
+            --code-bg: #262626;
+            --blockquote-border: #888;
+            --link-color: #9bbcff;
+            --table-border: #888;
+            --table-alt-bg: #161616;
+            --overlay-bg: rgba(22, 22, 22, 0.8);
         }
 
         html {
@@ -150,41 +149,27 @@
             gap: 10px;
         }
 
+        /* Buttons keep the browser's native background, border and color. */
+        .action-btn, .panel-btn, .font-size-btn, .code-copy-btn {
+            font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+            font-size: 0.85rem;
+            font-weight: 400;
+            line-height: 1.25;
+        }
+
         .action-btn {
             justify-content: center;
-            padding: 10px 14px;
-            background: var(--bg-secondary);
-            border: 1px solid var(--border-color);
+            padding: 5px 9px;
             border-radius: 0;
-            color: var(--text-secondary);
             cursor: pointer;
-            font-size: 0.85rem;
-            font-family: 'Noto Sans KR', sans-serif;
             display: flex;
             align-items: center;
-            gap: 8px;
+            gap: 5px;
             transition: all 0.2s ease;
         }
 
         .action-btn .icon:empty {
             display: none;
-        }
-
-        .action-btn:hover {
-            background: var(--accent-primary);
-            color: white;
-            border-color: var(--accent-primary);
-        }
-
-        .action-btn.primary {
-            background: var(--accent-primary);
-            color: white;
-            border-color: var(--accent-primary);
-        }
-
-        .action-btn.primary:hover {
-            background: var(--accent-secondary);
-            border-color: var(--accent-secondary);
         }
 
         .theme-toggle .theme-icon {
@@ -249,26 +234,15 @@
         }
 
         .panel-btn {
-            padding: 6px 12px;
-            background: transparent;
-            border: 1px solid var(--border-color);
+            padding: 4px 8px;
             border-radius: 0;
-            color: var(--text-muted);
             cursor: pointer;
-            font-size: 0.75rem;
             transition: all 0.2s ease;
         }
 
-        .panel-btn:hover {
-            background: var(--accent-primary);
-            color: white;
-            border-color: var(--accent-primary);
-        }
-
-        .action-btn:focus-visible,
-        .panel-btn:focus-visible,
-        .font-size-btn:focus-visible {
-            outline: 2px solid var(--accent-primary);
+        .action-btn:focus-visible, .panel-btn:focus-visible, .font-size-btn:focus-visible,
+        .editor:focus-visible, .code-copy-btn:focus-visible, .template-item:focus-visible {
+            outline: auto;
             outline-offset: 2px;
         }
 
@@ -346,10 +320,6 @@
 
         .preview a {
             color: var(--link-color);
-            text-decoration: none;
-        }
-
-        .preview a:hover {
             text-decoration: underline;
         }
 
@@ -389,7 +359,6 @@
         .preview input[type="checkbox"] {
             margin-right: 8px;
             vertical-align: middle;
-            accent-color: var(--accent-primary);
         }
 
         .preview li.task-list-item {
@@ -470,6 +439,7 @@
             border-radius: 0;
             overflow-x: auto;
             border: 1px solid var(--border-color);
+            position: relative;
         }
 
         .preview pre code {
@@ -543,7 +513,6 @@
             justify-content: center;
             padding: 24px;
             background: var(--overlay-bg);
-            backdrop-filter: blur(6px);
             opacity: 0;
             pointer-events: none;
             transition: opacity 0.2s ease;
@@ -559,7 +528,6 @@
             border: 2px dashed var(--accent-primary);
             border-radius: 0;
             background: var(--bg-card);
-            box-shadow: 0 20px 60px var(--shadow-color);
             text-align: center;
         }
 
@@ -597,7 +565,6 @@
             border-radius: 0;
             padding: 8px 0;
             min-width: 180px;
-            box-shadow: 0 10px 40px var(--shadow-color);
             display: none;
             z-index: 100;
         }
@@ -615,8 +582,23 @@
         }
 
         .template-item:hover {
-            background: var(--accent-primary);
-            color: white;
+            background: var(--code-bg);
+            color: var(--text-primary);
+        }
+
+        .visually-hidden {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            margin: -1px;
+            overflow: hidden;
+            clip-path: inset(50%);
+            white-space: nowrap;
+        }
+
+        .render-error {
+            margin: 0 0 1em;
+            color: var(--text-primary);
         }
 
         /* Toast */
@@ -625,8 +607,9 @@
             bottom: 30px;
             left: 50%;
             transform: translateX(-50%);
-            background: var(--accent-primary);
-            color: white;
+            background: var(--bg-card);
+            color: var(--text-primary);
+            border: 1px solid var(--border-color);
             padding: 12px 24px;
             border-radius: 0;
             font-size: 0.9rem;
@@ -660,10 +643,6 @@
 
         footer a {
             color: var(--link-color);
-            text-decoration: none;
-        }
-
-        footer a:hover {
             text-decoration: underline;
         }
 
@@ -685,17 +664,13 @@
 
             .header-actions {
                 width: 100%;
+                flex-wrap: wrap;
                 justify-content: flex-end;
             }
 
             h1 {
                 font-size: 1.2rem;
             }
-
-            .action-btn span:not(.icon) {
-                display: none;
-            }
-
         }
 
         /* Scrollbar */
@@ -730,12 +705,14 @@
 
         /* Fullscreen preview - centered reading mode */
         #preview-panel.fullscreen {
-            background: var(--bg-secondary);
+            /* Keep the reading surface distinct from the surrounding area. */
+            background: #eee;
             border-top: 0;
             display: flex;
             align-items: center;
             --preview-reading-width: 60%;
         }
+        :root[data-theme="dark"] #preview-panel.fullscreen { background: #303030; }
 
         #preview-panel.fullscreen .panel-header {
             position: absolute;
@@ -859,6 +836,8 @@
             margin: 0 auto;
             padding: 28px 48px 48px;
             background: var(--bg-card);
+            border-left: 1px solid var(--border-color);
+            border-right: 1px solid var(--border-color);
             overflow-y: auto;
             box-sizing: border-box;
             align-self: center;
@@ -878,7 +857,6 @@
             background: var(--bg-secondary);
             border: 1px solid var(--border-color);
             border-radius: 0;
-            box-shadow: 0 1px 2px var(--shadow-color);
         }
 
         .panel.fullscreen .font-size-control {
@@ -886,25 +864,16 @@
         }
 
         .font-size-btn {
-            width: 28px;
-            height: 28px;
-            background: var(--bg-card);
-            border: 1px solid var(--border-color);
+            width: 26px;
+            height: 26px;
+            padding: 0;
             border-radius: 0;
-            color: var(--text-secondary);
             cursor: pointer;
             font-size: 1rem;
-            line-height: 1;
             display: flex;
             align-items: center;
             justify-content: center;
             transition: all 0.2s ease;
-        }
-
-        .font-size-btn:hover {
-            background: var(--accent-primary);
-            color: white;
-            border-color: var(--accent-primary);
         }
 
         .font-size-value {
@@ -927,36 +896,27 @@
         }
 
         /* Code block copy button */
-        .preview pre {
-            position: relative;
-        }
-
         .code-copy-btn {
             position: absolute;
             top: 8px;
             right: 8px;
-            padding: 4px 10px;
-            background: var(--bg-secondary);
-            border: 1px solid var(--border-color);
+            padding: 3px 7px;
             border-radius: 0;
-            color: var(--text-muted);
             cursor: pointer;
-            font-size: 0.72rem;
-            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.75rem;
             transition: all 0.2s ease;
             opacity: 0;
             z-index: 1;
-            line-height: 1.4;
         }
 
-        .preview pre:hover .code-copy-btn {
+        .preview pre:hover .code-copy-btn,
+        .preview pre:focus-within .code-copy-btn {
             opacity: 1;
         }
 
-        .code-copy-btn:hover {
-            background: var(--accent-primary);
-            color: white;
-            border-color: var(--accent-primary);
+        /* Touch screens have no hover, so keep the button visible there. */
+        @media (hover: none) {
+            .code-copy-btn { opacity: 1; }
         }
 
         /* Mobile fullscreen fix */
@@ -974,100 +934,10 @@
                 gap: 6px;
             }
 
-            #preview-panel.fullscreen .font-size-btn {
-                width: 26px;
-                height: 26px;
-            }
-
             #preview-panel.fullscreen .font-size-value {
                 min-width: 34px;
             }
         }
-        /* Keep the export capture free of controls that are only useful on screen. */
-        .pdf-export-clone {
-            position: absolute;
-            left: -100000px;
-            top: 0;
-            pointer-events: none;
-            z-index: -1;
-        }
-
-        /* Browser-like colors and controls, retaining the editor layout and both themes. */
-        :root {
-            --bg-primary: white;
-            --bg-secondary: white;
-            --bg-card: white;
-            --bg-editor: white;
-            --text-primary: black;
-            --text-secondary: black;
-            --text-muted: #555;
-            --border-color: #888;
-            --accent-primary: #555;
-            --accent-secondary: #333;
-            --code-bg: #f3f3f3;
-            --blockquote-border: #888;
-            --link-color: #0000ee;
-            --table-border: #888;
-            --table-alt-bg: white;
-            --overlay-bg: rgba(255, 255, 255, 0.8);
-            --shadow-color: transparent;
-        }
-        :root[data-theme="dark"] {
-            --bg-primary: #161616;
-            --bg-secondary: #161616;
-            --bg-card: #161616;
-            --bg-editor: #161616;
-            --text-primary: #eee;
-            --text-secondary: #eee;
-            --text-muted: #bbb;
-            --border-color: #888;
-            --accent-primary: #bbb;
-            --accent-secondary: #eee;
-            --code-bg: #262626;
-            --blockquote-border: #888;
-            --link-color: #9bbcff;
-            --table-border: #888;
-            --table-alt-bg: #161616;
-            --overlay-bg: rgba(22, 22, 22, 0.8);
-            --shadow-color: transparent;
-        }
-        .action-btn, .action-btn:hover, .action-btn.primary, .action-btn.primary:hover,
-        .panel-btn, .panel-btn:hover, .font-size-btn, .font-size-btn:hover,
-        .code-copy-btn, .code-copy-btn:hover {
-            appearance: auto;
-            background: revert;
-            color: revert;
-            border: revert;
-            box-shadow: none;
-        }
-        .action-btn, .panel-btn, .font-size-btn, .code-copy-btn {
-            font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-            font-size: 0.85rem;
-            font-weight: 400;
-            line-height: 1.25;
-        }
-        .action-btn { padding: 5px 9px; gap: 5px; }
-        .panel-btn { padding: 4px 8px; }
-        .font-size-btn { width: 26px; height: 26px; padding: 0; font-size: 1rem; }
-        .code-copy-btn { padding: 3px 7px; font-size: 0.75rem; }
-        /* Keep the reading surface distinct from the surrounding area. */
-        #preview-panel.fullscreen { background: #eee; }
-        :root[data-theme="dark"] #preview-panel.fullscreen { background: #303030; }
-        #preview-panel.fullscreen .preview {
-            border-left: 1px solid var(--border-color);
-            border-right: 1px solid var(--border-color);
-        }
-        @media (max-width: 768px) {
-            #preview-panel.fullscreen .preview { width: 100%; }
-        }
-        .font-size-control, .templates-menu, .drop-overlay-content { box-shadow: none; }
-        .drop-overlay { backdrop-filter: none; }
-        .template-item:hover { background: var(--code-bg); color: var(--text-primary); }
-        .toast { background: var(--bg-card); color: var(--text-primary); border: 1px solid var(--border-color); }
-        .preview a, footer a { text-decoration: underline; }
-        .preview input[type="checkbox"] { accent-color: auto; }
-        .action-btn:focus-visible, .panel-btn:focus-visible, .font-size-btn:focus-visible,
-        .editor:focus-visible, .code-copy-btn:focus-visible { outline: auto; outline-offset: 2px; }
     </style>
 </head>
 <body>
@@ -1078,16 +948,16 @@
             </div>
             <div class="header-actions">
                 <div class="templates-dropdown">
-                    <button class="action-btn" id="templates-btn">
+                    <button class="action-btn" id="templates-btn" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="templates-menu">
                         <span class="icon"></span>
                         <span>예시 템플릿</span>
                     </button>
-                    <div class="templates-menu" id="templates-menu">
-                        <div class="template-item" data-template="readme">README 템플릿</div>
-                        <div class="template-item" data-template="blog">블로그 포스트</div>
-                        <div class="template-item" data-template="todo">할일 목록</div>
-                        <div class="template-item" data-template="table">테이블 예제</div>
-                        <div class="template-item" data-template="all">전체 문법 예제</div>
+                    <div class="templates-menu" id="templates-menu" role="menu" aria-label="예시 템플릿">
+                        <div class="template-item" role="menuitem" tabindex="-1" data-template="readme">README 템플릿</div>
+                        <div class="template-item" role="menuitem" tabindex="-1" data-template="blog">블로그 포스트</div>
+                        <div class="template-item" role="menuitem" tabindex="-1" data-template="todo">할일 목록</div>
+                        <div class="template-item" role="menuitem" tabindex="-1" data-template="table">테이블 예제</div>
+                        <div class="template-item" role="menuitem" tabindex="-1" data-template="all">전체 문법 예제</div>
                     </div>
                 </div>
                 <button class="action-btn theme-toggle" id="theme-toggle" type="button" aria-pressed="false" title="다크 모드로 전환">
@@ -1119,10 +989,10 @@
                         <span class="document-name" id="document-name" title="제목 없는 문서">제목 없는 문서</span>
                     </div>
                     <div class="panel-actions">
-                        <button class="panel-btn" id="clear-btn">지우기</button>
+                        <button class="panel-btn" id="clear-btn" type="button">지우기</button>
                     </div>
                 </div>
-                <textarea class="editor" id="editor" placeholder="마크다운을 입력하세요...
+                <textarea class="editor" id="editor" aria-label="마크다운 편집기" aria-describedby="editor-help" placeholder="마크다운을 입력하세요...
 
 # 제목
 **굵게**, *기울임*, ~~취소선~~
@@ -1140,6 +1010,7 @@
 
 - [x] 완료된 할일
 - [ ] 미완료 할일"></textarea>
+                <p class="visually-hidden" id="editor-help">Tab은 들여쓰기, Shift+Tab은 내어쓰기입니다. 편집기에서 나가려면 Esc를 누른 뒤 Tab을 누르세요.</p>
             </div>
 
             <!-- Preview Panel -->
@@ -1158,21 +1029,21 @@
                         <div id="preview-settings" hidden>
                         <div class="font-size-control" id="preview-font-control">
                             <span class="reading-control-label">글자</span>
-                            <button class="font-size-btn" id="preview-font-down">−</button>
+                            <button class="font-size-btn" id="preview-font-down" type="button" aria-label="글자 크기 줄이기">−</button>
                             <span class="font-size-value" id="preview-font-value">18px</span>
-                            <button class="font-size-btn" id="preview-font-up">+</button>
+                            <button class="font-size-btn" id="preview-font-up" type="button" aria-label="글자 크기 키우기">+</button>
                         </div>
                         <div class="font-size-control" id="preview-width-control">
                             <span class="reading-control-label">폭</span>
-                            <button class="font-size-btn" id="preview-width-down">−</button>
+                            <button class="font-size-btn" id="preview-width-down" type="button" aria-label="읽기 폭 줄이기">−</button>
                             <span class="font-size-value" id="preview-width-value">60%</span>
-                            <button class="font-size-btn" id="preview-width-up">+</button>
+                            <button class="font-size-btn" id="preview-width-up" type="button" aria-label="읽기 폭 넓히기">+</button>
                         </div>
                         <div class="font-size-control" id="preview-line-height-control">
                             <span class="reading-control-label">행간</span>
-                            <button class="font-size-btn" id="preview-line-height-down">−</button>
+                            <button class="font-size-btn" id="preview-line-height-down" type="button" aria-label="행간 줄이기">−</button>
                             <span class="font-size-value" id="preview-line-height-value">1.87</span>
-                            <button class="font-size-btn" id="preview-line-height-up">+</button>
+                            <button class="font-size-btn" id="preview-line-height-up" type="button" aria-label="행간 늘리기">+</button>
                         </div>
                         </div>
                         <button class="panel-btn" id="fullscreen-preview" title="전체화면">전체화면</button>
@@ -1189,6 +1060,8 @@
         </footer>
     </div>
 
+    <div class="visually-hidden" id="toast-live" role="status" aria-live="polite"></div>
+
     <div class="drop-overlay" id="drop-overlay" aria-hidden="true">
         <div class="drop-overlay-content">
             <span class="drop-overlay-icon"></span>
@@ -1198,11 +1071,51 @@
     </div>
 
     <script>
+        // localStorage can throw (private mode, blocked storage, quota exceeded).
+        function storageGet(key) {
+            try { return localStorage.getItem(key); } catch (e) { return null; }
+        }
+        function storageSet(key, value) {
+            try { localStorage.setItem(key, value); return true; } catch (e) { return false; }
+        }
+        function storageRemove(key) {
+            try { localStorage.removeItem(key); } catch (e) { /* ignore */ }
+        }
+
+        function escapeHtml(text) {
+            return String(text).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+        }
+
+        // Math is emitted as a placeholder holding the TeX source and rendered by
+        // KaTeX after sanitizing, so DOMPurify never has to allow KaTeX markup.
         function renderMath(token) {
-            return katex.renderToString(token.text, {
-                displayMode: token.displayMode,
-                throwOnError: false,
-                trust: false
+            const tag = token.type === 'blockMath' ? 'div' : 'span';
+            const cls = token.type === 'blockMath' ? ' class="math-block"' : '';
+            return `<${tag}${cls} data-math="${escapeHtml(token.text)}" data-display="${token.displayMode}">${escapeHtml(token.raw.trim())}</${tag}>`;
+        }
+
+        function renderMathPlaceholders(root) {
+            if (typeof katex === 'undefined') return;
+            root.querySelectorAll('[data-math]').forEach(el => {
+                let rendered;
+                try {
+                    rendered = katex.renderToString(el.dataset.math, {
+                        displayMode: el.dataset.display === 'true',
+                        throwOnError: false,
+                        trust: false
+                    });
+                } catch (e) {
+                    return; // keep the TeX source as text
+                }
+                if (el.classList.contains('math-block')) {
+                    el.innerHTML = rendered;
+                    el.removeAttribute('data-math');
+                    el.removeAttribute('data-display');
+                } else {
+                    const template = document.createElement('template');
+                    template.innerHTML = rendered;
+                    el.replaceWith(template.content);
+                }
             });
         }
 
@@ -1219,7 +1132,7 @@
                         return { type: 'blockMath', raw: match[0], text: (match[1] ?? match[2]).trim(), displayMode: true };
                     }
                 },
-                renderer(token) { return `<div class="math-block">${renderMath(token)}</div>\n`; }
+                renderer(token) { return `${renderMath(token)}\n`; }
             },
             {
                 name: 'inlineMath',
@@ -1235,14 +1148,46 @@
             }
         ];
 
-        // Configure Marked.js for GFM (v12 API)
-        marked.use({
-            gfm: true,
-            breaks: true,
-            extensions: mathExtensions
-        });
+        // Libraries come from CDNs; keep the editor usable if any of them failed.
+        const hasMarked = typeof marked !== 'undefined';
+        const hasPurify = typeof DOMPurify !== 'undefined' && DOMPurify.isSupported;
+        const missingLibraries = [
+            !hasMarked && 'Marked',
+            !hasPurify && 'DOMPurify',
+            typeof hljs === 'undefined' && 'Highlight.js',
+            typeof katex === 'undefined' && 'KaTeX',
+            typeof markedGfmHeadingId === 'undefined' && 'marked-gfm-heading-id',
+            typeof markedFootnote === 'undefined' && 'marked-footnote'
+        ].filter(Boolean);
 
-        marked.use(markedGfmHeadingId.gfmHeadingId(), markedFootnote());
+        // Configure Marked.js for GFM (v12 API)
+        if (hasMarked) {
+            marked.use({
+                gfm: true,
+                breaks: true,
+                extensions: mathExtensions
+            });
+            if (typeof markedGfmHeadingId !== 'undefined') marked.use(markedGfmHeadingId.gfmHeadingId());
+            if (typeof markedFootnote !== 'undefined') marked.use(markedFootnote());
+        }
+
+        // Rendered Markdown is untrusted (it can contain raw HTML and is restored
+        // from localStorage on reload), so it always goes through DOMPurify.
+        // SANITIZE_DOM is off so heading ids such as "links" or "title" survive;
+        // `name` is dropped instead, which is what document clobbering relies on.
+        // Forms are dropped so a document cannot post data anywhere.
+        const PURIFY_CONFIG = { SANITIZE_DOM: false, FORBID_TAGS: ['form'], FORBID_ATTR: ['name', 'formaction'] };
+        if (hasPurify) {
+            DOMPurify.addHook('afterSanitizeAttributes', node => {
+                if (node.tagName !== 'A' || !node.hasAttribute('href')) return;
+                let url;
+                try { url = new URL(node.getAttribute('href'), location.href); } catch (e) { return; }
+                if (/^https?:$/.test(url.protocol) && url.origin !== location.origin) {
+                    node.setAttribute('target', '_blank');
+                    node.setAttribute('rel', 'noopener noreferrer');
+                }
+            });
+        }
 
         // Editor & Preview
         const html = document.documentElement;
@@ -1255,8 +1200,8 @@
             const fullscreenDocumentName = document.getElementById('fullscreen-document-name');
             fullscreenDocumentName.textContent = label;
             fullscreenDocumentName.title = label;
-            if (name) localStorage.setItem('markdown-filename', name);
-            else localStorage.removeItem('markdown-filename');
+            if (name) storageSet('markdown-filename', name);
+            else storageRemove('markdown-filename');
         }
         const preview = document.getElementById('preview');
         const toc = document.getElementById('preview-toc');
@@ -1406,9 +1351,29 @@
         preview.addEventListener('scroll', () => syncScroll(preview, editor));
         const dropOverlay = document.getElementById('drop-overlay');
 
+        let previewTimer = null;
+        let saveFailed = false;
+
+        function renderPreviewHtml(markdown) {
+            if (!hasMarked || !hasPurify) {
+                // Never insert unsanitized HTML: show the source as plain text.
+                const message = document.createElement('p');
+                message.className = 'render-error';
+                message.textContent = `렌더링 라이브러리(${missingLibraries.filter(name => name === 'Marked' || name === 'DOMPurify').join(', ')})를 불러오지 못해 원문을 표시합니다. 네트워크를 확인한 뒤 새로고침하세요.`;
+                const source = document.createElement('pre');
+                source.textContent = markdown;
+                preview.replaceChildren(message, source);
+                return;
+            }
+            preview.innerHTML = DOMPurify.sanitize(marked.parse(markdown), PURIFY_CONFIG);
+            renderMathPlaceholders(preview);
+        }
+
         function updatePreview() {
+            clearTimeout(previewTimer);
+            previewTimer = null;
             const markdown = editor.value;
-            preview.innerHTML = marked.parse(markdown);
+            renderPreviewHtml(markdown);
             if (!toc.hidden) {
                 buildToc();
                 updateCurrentTocItem();
@@ -1445,9 +1410,11 @@
             });
 
             // Re-highlight code blocks + add copy buttons
-            preview.querySelectorAll('pre code').forEach(block => {
-                hljs.highlightElement(block);
-            });
+            if (typeof hljs !== 'undefined') {
+                preview.querySelectorAll('pre code').forEach(block => {
+                    hljs.highlightElement(block);
+                });
+            }
 
             // Task list item class (marked v12 doesn't add it automatically)
             preview.querySelectorAll('li input[type="checkbox"]').forEach(checkbox => {
@@ -1456,23 +1423,86 @@
             preview.querySelectorAll('pre').forEach(pre => {
                 if (pre.querySelector('.code-copy-btn')) return;
                 const btn = document.createElement('button');
+                btn.type = 'button';
                 btn.className = 'code-copy-btn';
                 btn.textContent = '복사';
+                btn.setAttribute('aria-label', '코드 복사');
                 btn.addEventListener('click', () => {
                     const code = pre.querySelector('code');
-                    navigator.clipboard.writeText(code ? code.textContent : pre.textContent).then(() => {
-                        btn.textContent = ' 복사됨';
+                    copyText(code ? code.textContent : pre.textContent).then(() => {
+                        btn.textContent = '복사됨';
+                    }, () => {
+                        btn.textContent = '복사 실패';
+                        showToast('클립보드에 복사하지 못했습니다');
+                    }).finally(() => {
                         setTimeout(() => { btn.textContent = '복사'; }, 1500);
                     });
                 });
                 pre.appendChild(btn);
             });
 
-            // Save to localStorage
-            localStorage.setItem('markdown-content', markdown);
+            // Save to localStorage; report a failure once instead of on every keystroke.
+            if (storageSet('markdown-content', markdown)) {
+                saveFailed = false;
+            } else if (!saveFailed) {
+                saveFailed = true;
+                showToast('자동 저장에 실패했습니다 (저장 공간 부족 또는 차단됨)');
+            }
         }
 
-        editor.addEventListener('input', updatePreview);
+        // Rendering (Marked + KaTeX + Highlight.js) and saving are debounced while typing.
+        function schedulePreview() {
+            clearTimeout(previewTimer);
+            previewTimer = setTimeout(updatePreview, 120);
+        }
+        editor.addEventListener('input', schedulePreview);
+        // Flush a pending save when the page is hidden or closed.
+        window.addEventListener('pagehide', () => { if (previewTimer) updatePreview(); });
+        document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState === 'hidden' && previewTimer) updatePreview();
+        });
+
+        function copyText(text) {
+            return Promise.resolve().then(() => navigator.clipboard.writeText(text));
+        }
+
+        // Replace the whole document as one undoable edit when the browser allows it.
+        function replaceRange(from, to, text) {
+            text = text.replace(/\r\n?/g, '\n'); // textareas store LF only
+            editor.focus({ preventScroll: true });
+            editor.setSelectionRange(from, to);
+            const expected = editor.value.slice(0, from) + text + editor.value.slice(to);
+            let inserted = false;
+            try {
+                inserted = text
+                    ? document.execCommand('insertText', false, text)
+                    : (from === to || document.execCommand('delete'));
+            } catch (e) { /* fall back below */ }
+            if (!inserted || editor.value !== expected) {
+                editor.value = expected;
+                editor.setSelectionRange(from + text.length, from + text.length);
+            }
+        }
+
+        // Content last loaded from a template or file and not edited since.
+        let pristineContent = null;
+        function canReplaceDocument(message) {
+            if (!editor.value.trim() || editor.value === pristineContent) return true;
+            return confirm(`${message}\n편집기에서 Ctrl+Z(⌘Z)로 되돌릴 수 있습니다.`);
+        }
+
+        function replaceDocument(text) {
+            const fullscreen = document.getElementById('preview-panel').classList.contains('fullscreen');
+            const previousFocus = document.activeElement;
+            replaceRange(0, editor.value.length, text);
+            pristineContent = editor.value;
+            updatePreview();
+            // Do not leave focus in the editor hidden behind the fullscreen preview.
+            if (fullscreen && previousFocus !== editor) {
+                editor.blur();
+                previousFocus?.focus?.({ preventScroll: true });
+            }
+        }
 
         // Drag & drop Markdown import
         let dragDepth = 0;
@@ -1502,15 +1532,13 @@
                 return;
             }
 
+            if (!canReplaceDocument(`현재 문서를 ${file.name} 파일 내용으로 바꿀까요?`)) return;
+
             const reader = new FileReader();
             reader.onload = () => {
-                editor.value = reader.result;
+                replaceDocument(reader.result);
                 setDocumentName(file.name);
                 editor.setSelectionRange(0, 0);
-                updatePreview();
-                if (!document.getElementById('preview-panel').classList.contains('fullscreen')) {
-                    editor.focus({ preventScroll: true });
-                }
                 resetEditorAndPreviewScroll();
                 updateCurrentTocItem();
                 showToast(`${file.name} 파일을 불러왔습니다`, { top: true });
@@ -1562,10 +1590,10 @@
             readMarkdownFile(files[0]);
         });
 
-        // Load saved content
-        const savedContent = localStorage.getItem('markdown-content');
-        if (savedContent) setDocumentName(localStorage.getItem('markdown-filename'));
-        if (savedContent) {
+        // Load saved content (an empty saved document is restored as empty)
+        const savedContent = storageGet('markdown-content');
+        if (savedContent !== null) {
+            setDocumentName(storageGet('markdown-filename'));
             editor.value = savedContent;
             updatePreview();
         }
@@ -1840,22 +1868,60 @@ print(greeting("World"))
         const templatesBtn = document.getElementById('templates-btn');
         const templatesMenu = document.getElementById('templates-menu');
 
+        const templateItems = Array.from(templatesMenu.querySelectorAll('.template-item'));
+
+        function setTemplatesMenu(open, { focusItem = false, returnFocus = false } = {}) {
+            templatesMenu.classList.toggle('show', open);
+            templatesBtn.setAttribute('aria-expanded', String(open));
+            if (open && focusItem) templateItems[0].focus();
+            if (!open && returnFocus) templatesBtn.focus();
+        }
+
         templatesBtn.addEventListener('click', (e) => {
             e.stopPropagation();
-            templatesMenu.classList.toggle('show');
+            // Keyboard activation (detail === 0) moves focus into the menu.
+            setTemplatesMenu(!templatesMenu.classList.contains('show'), { focusItem: e.detail === 0 });
+        });
+
+        templatesBtn.addEventListener('keydown', (e) => {
+            if (e.key === 'ArrowDown') {
+                e.preventDefault();
+                setTemplatesMenu(true, { focusItem: true });
+            }
         });
 
         document.addEventListener('click', () => {
-            templatesMenu.classList.remove('show');
+            setTemplatesMenu(false);
         });
 
-        document.querySelectorAll('.template-item').forEach(item => {
-            item.addEventListener('click', () => {
-                const template = item.dataset.template;
-                editor.value = templates[template];
-                setDocumentName('');
-                updatePreview();
-                showToast('템플릿이 적용되었습니다');
+        function applyTemplate(item) {
+            setTemplatesMenu(false);
+            if (!canReplaceDocument('현재 문서를 템플릿으로 바꿀까요?')) return;
+            replaceDocument(templates[item.dataset.template]);
+            setDocumentName('');
+            showToast('템플릿이 적용되었습니다');
+        }
+
+        templateItems.forEach((item, index) => {
+            item.addEventListener('click', () => applyTemplate(item));
+            item.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    applyTemplate(item);
+                } else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+                    e.preventDefault();
+                    const step = e.key === 'ArrowDown' ? 1 : -1;
+                    templateItems[(index + step + templateItems.length) % templateItems.length].focus();
+                } else if (e.key === 'Home' || e.key === 'End') {
+                    e.preventDefault();
+                    templateItems[e.key === 'Home' ? 0 : templateItems.length - 1].focus();
+                } else if (e.key === 'Escape') {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    setTemplatesMenu(false, { returnFocus: true });
+                } else if (e.key === 'Tab') {
+                    setTemplatesMenu(false);
+                }
             });
         });
 
@@ -1877,7 +1943,7 @@ print(greeting("World"))
             themeLabel.textContent = isDark ? '라이트 모드' : '다크 모드';
 
             if (persist) {
-                localStorage.setItem('markdown-preview-theme', theme);
+                storageSet('markdown-preview-theme', theme);
             }
         }
 
@@ -1888,20 +1954,22 @@ print(greeting("World"))
         });
 
         systemThemeQuery.addEventListener?.('change', (event) => {
-            if (!localStorage.getItem('markdown-preview-theme')) {
+            if (!storageGet('markdown-preview-theme')) {
                 applyTheme(event.matches ? 'dark' : 'light', false);
             }
         });
 
         // Copy Markdown
         document.getElementById('copy-md').addEventListener('click', () => {
-            navigator.clipboard.writeText(editor.value).then(() => {
+            copyText(editor.value).then(() => {
                 showToast('Markdown 복사 완료!');
+            }, () => {
+                showToast('클립보드에 복사하지 못했습니다');
             });
         });
 
         function exportFilename(extension) {
-            const name = localStorage.getItem('markdown-filename') || 'document';
+            const name = storageGet('markdown-filename') || 'document';
             const base = name.replace(/\.(?:md|markdown|mdown|mkdn)$/i, '') || 'document';
             return `${base}.${extension}`;
         }
@@ -2045,13 +2113,13 @@ print(greeting("World"))
 
                 const pdfContent = document.createElement('div');
                 pdfContent.className = 'pdf-x';
-                pdfContent.innerHTML = preview.innerHTML;
+                // Clone the already sanitized and highlighted preview DOM instead of
+                // re-parsing its HTML.
+                pdfContent.append(...preview.cloneNode(true).childNodes);
                 exportRoot.appendChild(pdfContent);
                 document.body.appendChild(exportRoot);
 
-                // Clean up copy buttons, re-highlight code
                 pdfContent.querySelectorAll('.code-copy-btn').forEach(b => b.remove());
-                pdfContent.querySelectorAll('pre code').forEach(b => hljs.highlightElement(b));
                 pdfContent.querySelectorAll('li input[type="checkbox"]').forEach(cb => {
                     const li = cb.closest('li');
                     if (li) li.classList.add('task-list-item');
@@ -2071,10 +2139,6 @@ print(greeting("World"))
                     windowHeight: Math.ceil(exportRoot.getBoundingClientRect().height)
                 });
 
-                // Restore UI
-                containerEl.style.display = savedContainerDisplay;
-                html.style.zoom = savedZoom;
-
                 const { jsPDF } = window.jspdf;
                 const pdf = new jsPDF({ unit: 'mm', format: 'a4', orientation: 'portrait', compress: true });
                 const pageWidth = 210;
@@ -2083,20 +2147,24 @@ print(greeting("World"))
                 const contentWidth = pageWidth - margin * 2;
                 const contentHeight = pageHeight - margin * 2;
                 const pixelsPerPage = canvas.width * contentHeight / contentWidth;
-                // Use the capture width directly; the document zoom is restored
-                // above and must not change the canvas-to-DOM scale calculation.
+                // Measure blocks while zoom is still 1, exactly as html2canvas saw them.
                 const canvasScale = canvas.width / PDF_WIDTH;
+                const rootTop = exportRoot.getBoundingClientRect().top;
                 const blocks = Array.from(pdfContent.children)
                     .map((element) => {
                         const rect = element.getBoundingClientRect();
                         return {
-                            top: rect.top * canvasScale,
-                            bottom: rect.bottom * canvasScale,
+                            top: (rect.top - rootTop) * canvasScale,
+                            bottom: (rect.bottom - rootTop) * canvasScale,
                             height: rect.height * canvasScale,
                             element
                         };
                     })
                     .filter((block) => block.height > 0);
+
+                // Restore UI only after measuring.
+                containerEl.style.display = savedContainerDisplay;
+                html.style.zoom = savedZoom;
 
                 // Pick page breaks between rendered blocks. This keeps normal
                 // paragraphs, formulas, code blocks, tables, and images intact.
@@ -2155,9 +2223,9 @@ print(greeting("World"))
 
         // Clear
         document.getElementById('clear-btn').addEventListener('click', () => {
-            editor.value = '';
+            if (!canReplaceDocument('현재 문서를 모두 지울까요?')) return;
+            replaceDocument('');
             setDocumentName('');
-            updatePreview();
             editor.focus();
         });
 
@@ -2214,6 +2282,7 @@ print(greeting("World"))
         // ESC to exit fullscreen
         document.addEventListener('keydown', (e) => {
             if (e.key === 'Escape') {
+                setTemplatesMenu(false);
                 document.querySelectorAll('.panel.fullscreen').forEach(panel => {
                     exitFullscreen(panel);
                 });
@@ -2232,7 +2301,7 @@ print(greeting("World"))
         const FONT_MAX = 28;
         const FONT_STEP = 1;
 
-        let previewFontSize = parseInt(localStorage.getItem('preview-font-size')) || 18;
+        let previewFontSize = parseInt(storageGet('preview-font-size')) || 18;
 
         // Update display values on load
         document.getElementById('preview-font-value').textContent = previewFontSize + 'px';
@@ -2241,7 +2310,7 @@ print(greeting("World"))
             previewFontSize = Math.min(FONT_MAX, Math.max(FONT_MIN, size));
             document.getElementById('preview').style.fontSize = previewFontSize + 'px';
             document.getElementById('preview-font-value').textContent = previewFontSize + 'px';
-            localStorage.setItem('preview-font-size', previewFontSize);
+            storageSet('preview-font-size', previewFontSize);
         }
 
         document.getElementById('preview-font-up').addEventListener('click', () => {
@@ -2257,7 +2326,7 @@ print(greeting("World"))
         const WIDTH_STEP = 5;
 
         const DEFAULT_PREVIEW_WIDTH = 60;
-        let previewWidth = parseInt(localStorage.getItem('preview-reading-width-percent')) || DEFAULT_PREVIEW_WIDTH;
+        let previewWidth = parseInt(storageGet('preview-reading-width-percent')) || DEFAULT_PREVIEW_WIDTH;
 
         document.getElementById('preview-width-value').textContent = previewWidth + '%';
 
@@ -2265,7 +2334,7 @@ print(greeting("World"))
             previewWidth = Math.min(WIDTH_MAX, Math.max(WIDTH_MIN, width));
             document.getElementById('preview-panel').style.setProperty('--preview-reading-width', previewWidth + '%');
             document.getElementById('preview-width-value').textContent = previewWidth + '%';
-            localStorage.setItem('preview-reading-width-percent', previewWidth);
+            storageSet('preview-reading-width-percent', previewWidth);
         }
 
         document.getElementById('preview-width-up').addEventListener('click', () => {
@@ -2280,7 +2349,7 @@ print(greeting("World"))
         const LINE_HEIGHT_MAX = 2.4;
         const LINE_HEIGHT_STEP = 0.05;
 
-        let previewLineHeight = parseFloat(localStorage.getItem('preview-line-height')) || 1.87;
+        let previewLineHeight = parseFloat(storageGet('preview-line-height')) || 1.87;
 
         document.getElementById('preview-line-height-value').textContent = previewLineHeight.toFixed(2);
 
@@ -2289,7 +2358,7 @@ print(greeting("World"))
             previewLineHeight = Math.round(previewLineHeight * 100) / 100;
             document.getElementById('preview').style.setProperty('--preview-line-height', previewLineHeight);
             document.getElementById('preview-line-height-value').textContent = previewLineHeight.toFixed(2);
-            localStorage.setItem('preview-line-height', previewLineHeight);
+            storageSet('preview-line-height', previewLineHeight);
         }
 
         document.getElementById('preview-line-height-up').addEventListener('click', () => {
@@ -2300,16 +2369,23 @@ print(greeting("World"))
         });
 
         // Toast notification
+        let toastTimer = null;
         function showToast(message, { top = false } = {}) {
             const existing = document.querySelector('.toast');
             if (existing) existing.remove();
+            clearTimeout(toastTimer);
 
             const toast = document.createElement('div');
             toast.className = 'toast';
+            toast.setAttribute('aria-hidden', 'true'); // announced via #toast-live
             if (top) toast.classList.add('toast-top');
             toast.textContent = message;
             document.body.appendChild(toast);
-            setTimeout(() => toast.remove(), 2000);
+            document.getElementById('toast-live').textContent = message;
+            toastTimer = setTimeout(() => {
+                toast.remove();
+                document.getElementById('toast-live').textContent = '';
+            }, 2000);
         }
 
         // Markdown wrap helper
@@ -2318,26 +2394,93 @@ print(greeting("World"))
             const end = editor.selectionEnd;
             const selected = editor.value.substring(start, end);
             const replacement = before + selected + after;
-            editor.value = editor.value.substring(0, start) + replacement + editor.value.substring(end);
+            replaceRange(start, end, replacement);
             if (selected) {
-                editor.selectionStart = start;
-                editor.selectionEnd = start + replacement.length;
+                editor.setSelectionRange(start, start + replacement.length);
             } else {
-                editor.selectionStart = editor.selectionEnd = start + before.length;
+                editor.setSelectionRange(start + before.length, start + before.length);
             }
             updatePreview();
         }
+
+        // Indent (or outdent) every line touched by [start, end).
+        // Returns the replaced range, its new text and the new selection.
+        function indentLines(value, start, end, outdent) {
+            const INDENT = '    ';
+            const from = value.lastIndexOf('\n', start - 1) + 1;
+            // A selection ending right after a newline does not include the next line.
+            const lastPos = end > start && value[end - 1] === '\n' ? end - 1 : end;
+            let to = value.indexOf('\n', lastPos);
+            if (to === -1) to = value.length;
+            const lines = value.slice(from, to).split('\n');
+            const lineStarts = [];
+            const changes = [];
+            let pos = from;
+            const newLines = lines.map(line => {
+                lineStarts.push(pos);
+                pos += line.length + 1;
+                if (outdent) {
+                    const removed = line.startsWith('\t') ? 1 : line.match(/^ {0,4}/)[0].length;
+                    changes.push(-removed);
+                    return line.slice(removed);
+                }
+                const add = start === end || line.length ? INDENT.length : 0;
+                changes.push(add);
+                return add ? INDENT + line : line;
+            });
+            const map = (p, keepLineStart) => {
+                if (p > to) return p + changes.reduce((a, b) => a + b, 0);
+                let i = lineStarts.length - 1;
+                while (i > 0 && lineStarts[i] > p) i--;
+                let shift = 0;
+                for (let j = 0; j < i; j++) shift += changes[j];
+                const col = p - lineStarts[i];
+                if (changes[i] < 0) return lineStarts[i] + shift + Math.max(0, col + changes[i]);
+                if (keepLineStart && col === 0) return lineStarts[i] + shift;
+                return p + shift + changes[i];
+            };
+            return {
+                from,
+                to,
+                text: newLines.join('\n'),
+                selectionStart: map(start, start !== end),
+                selectionEnd: map(end, false)
+            };
+        }
+
+        // Esc then Tab leaves the editor, so Tab indentation is not a keyboard trap.
+        let tabLeavesEditor = false;
+        editor.addEventListener('blur', () => { tabLeavesEditor = false; });
 
         // Keyboard shortcuts
         editor.addEventListener('keydown', (e) => {
             const mod = e.metaKey || e.ctrlKey;
 
-            if (e.key === 'Tab') {
+            if (e.isComposing || e.keyCode === 229) return; // IME composition (e.g. Korean)
+
+            if (e.key === 'Escape') {
+                tabLeavesEditor = true;
+                return;
+            }
+            if (e.key === 'Tab' && tabLeavesEditor) {
+                tabLeavesEditor = false;
+                return; // default focus navigation
+            }
+            if (e.key !== 'Shift') tabLeavesEditor = false;
+
+            if (e.key === 'Tab' && !mod && !e.altKey) {
                 e.preventDefault();
                 const start = editor.selectionStart;
                 const end = editor.selectionEnd;
-                editor.value = editor.value.substring(0, start) + '    ' + editor.value.substring(end);
-                editor.selectionStart = editor.selectionEnd = start + 4;
+                if (start === end && !e.shiftKey) {
+                    replaceRange(start, end, '    ');
+                } else {
+                    const result = indentLines(editor.value, start, end, e.shiftKey);
+                    if (result.text !== editor.value.slice(result.from, result.to)) {
+                        replaceRange(result.from, result.to, result.text);
+                    }
+                    editor.setSelectionRange(result.selectionStart, result.selectionEnd);
+                }
                 updatePreview();
                 return;
             }
@@ -2349,9 +2492,14 @@ print(greeting("World"))
 
 
         // Initial preview
-        if (!savedContent) {
+        if (savedContent === null) {
             editor.value = templates.all;
+            pristineContent = templates.all;
             updatePreview();
+        }
+
+        if (missingLibraries.length) {
+            showToast(`일부 라이브러리를 불러오지 못했습니다: ${missingLibraries.join(', ')}`);
         }
     </script>
 </body>

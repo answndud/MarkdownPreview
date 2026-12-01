@@ -34,9 +34,11 @@
 │            │                          │                      │
 │            ▼                          ▼                      │
 │   ┌─────────────────┐        ┌─────────────────┐            │
-│   │   Marked.js     │        │  Highlight.js   │            │
-│   │   (Parser)      │        │  (Syntax HL)    │            │
-│   └─────────────────┘        └─────────────────┘            │
+│   │   Marked.js     │  ───▶  │   DOMPurify     │            │
+│   │   (Parser)      │        │   (Sanitize)    │            │
+│   └─────────────────┘        └────────┬────────┘            │
+│                                       ▼                      │
+│                     KaTeX (수식) · Highlight.js (코드)        │
 │                                                              │
 │   ┌─────────────────────────────────────────────┐           │
 │   │              LocalStorage                    │           │
@@ -51,16 +53,24 @@
 | 라이브러리 | 버전 | 용도 | CDN |
 |-----------|------|------|-----|
 | **Marked.js** | 12.0.0 | Markdown → HTML 변환 | cdnjs |
+| **marked-gfm-heading-id** | 3.2.0 | 제목 ID | jsDelivr |
+| **marked-footnote** | 1.2.4 | 각주 | jsDelivr |
+| **DOMPurify** | 3.2.6 | 렌더링된 HTML 정리 (XSS 방지) | cdnjs |
 | **Highlight.js** | 11.9.0 | 코드 문법 하이라이팅 | cdnjs |
+| **KaTeX** | 0.16.22 | LaTeX 수식 | jsDelivr |
+| **html2canvas** | 1.4.1 | PDF용 캡처 | cdnjs |
+| **jsPDF** | 2.5.1 | PDF 생성 | cdnjs |
+
+모든 CDN 스크립트와 스타일시트(Google Fonts 제외)는 버전을 고정하고 `integrity`(SHA-384) + `crossorigin="anonymous"`로 무결성을 검증합니다. 버전을 올릴 때는 해시도 함께 갱신해야 합니다.
 
 ```html
-<!-- Marked.js -->
-<script src="https://cdnjs.cloudflare.com/ajax/libs/marked/12.0.0/marked.min.js"></script>
-
-<!-- Highlight.js -->
-<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
-<link rel="stylesheet" href="...highlight.js/.../github-dark.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/marked/12.0.0/marked.min.js"
+        integrity="sha384-..." crossorigin="anonymous"></script>
 ```
+
+### 라이브러리 로딩 실패
+
+스크립트마다 `typeof`로 존재 여부를 확인합니다. Marked나 DOMPurify가 없으면 HTML을 만들지 않고 미리보기에 안내 문구와 원문(`textContent`)을 표시합니다. Highlight.js·KaTeX·확장 플러그인이 없으면 해당 기능만 건너뜁니다(수식은 TeX 원문 표시). 어느 경우든 편집과 자동 저장은 계속 동작하며, 누락된 라이브러리 이름을 토스트로 알립니다.
 
 ---
 
@@ -87,20 +97,15 @@ const html = marked.parse(markdown);
 ### 옵션 설정
 
 ```javascript
-marked.setOptions({
+marked.use({
     gfm: true,        // GitHub Flavored Markdown 활성화
     breaks: true,     // 줄바꿈을 <br>로 변환
-    highlight: function(code, lang) {
-        // 코드 하이라이팅 함수
-        if (lang && hljs.getLanguage(lang)) {
-            try {
-                return hljs.highlight(code, { language: lang }).value;
-            } catch (e) {}
-        }
-        return hljs.highlightAuto(code).value;
-    }
+    extensions: mathExtensions   // $...$, $$...$$ 수식 토큰
 });
+marked.use(markedGfmHeadingId.gfmHeadingId(), markedFootnote());
 ```
+
+Marked v12에는 `highlight` 옵션이 없으므로, 코드 하이라이팅은 렌더링 후 DOM에서 처리합니다(아래 참고).
 
 ### 파싱 과정
 
@@ -134,29 +139,35 @@ Markdown 입력
     HTML 출력
 ```
 
-### 커스텀 렌더러
+### 렌더링 후 DOM 후처리
 
-Marked.js는 **커스텀 렌더러**를 통해 출력을 커스터마이징할 수 있습니다:
+커스텀 렌더러 대신, 정리(sanitize)된 DOM을 후처리합니다:
 
 ```javascript
-const renderer = new marked.Renderer();
-
-// 체크박스 목록 커스터마이징
-renderer.listitem = function(text) {
-    if (text.includes('type="checkbox"')) {
-        // 체크박스가 있는 항목은 특별한 클래스 추가
-        return `<li class="task-list-item">${text}</li>`;
-    }
-    return `<li>${text}</li>`;
-};
-
-marked.setOptions({ renderer });
+// 체크박스가 있는 목록 항목에 클래스 추가 (marked v12는 자동으로 붙이지 않음)
+preview.querySelectorAll('li input[type="checkbox"]').forEach(checkbox => {
+    checkbox.closest('li').classList.add('task-list-item');
+});
 ```
 
-**왜 커스텀 렌더러가 필요한가?**
+같은 단계에서 표를 가로 스크롤 영역으로 감싸고, `> [!NOTE]` 형태의 인용문을 알림 블록으로 바꿉니다.
 
-GFM의 체크박스 목록(`- [x] 완료`)을 위해 CSS 스타일링을 적용하려면
-목록 항목에 특별한 클래스가 필요합니다.
+### HTML 정리 (DOMPurify)
+
+마크다운에는 원시 HTML을 쓸 수 있고 내용이 LocalStorage에서 다시 로드되므로, `marked.parse()` 결과는 항상 DOMPurify를 거친 뒤에만 페이지에 들어갑니다.
+
+```javascript
+const PURIFY_CONFIG = { SANITIZE_DOM: false, FORBID_TAGS: ['form'], FORBID_ATTR: ['name', 'formaction'] };
+preview.innerHTML = DOMPurify.sanitize(marked.parse(markdown), PURIFY_CONFIG);
+renderMathPlaceholders(preview);   // KaTeX
+// 이후 hljs.highlightElement(), 표/알림/체크박스 후처리
+```
+
+- `<script>`, `on*` 이벤트 속성, `javascript:` URL, `<iframe>`, `<form>`은 제거됩니다.
+- `SANITIZE_DOM: false`로 `links`, `title` 같은 제목 ID를 유지하고, 대신 문서 객체 덮어쓰기(DOM clobbering)에 쓰이는 `name` 속성을 제거합니다.
+- `afterSanitizeAttributes` 훅이 다른 출처로 가는 `http(s)` 링크에 `target="_blank" rel="noopener noreferrer"`를 붙입니다.
+- 수식은 Marked 단계에서 TeX 원문을 담은 자리표시자(`data-math`)로만 출력하고, 정리 후 KaTeX(`trust: false`)가 렌더링합니다. 따라서 KaTeX의 MathML/SVG를 DOMPurify 허용 목록에 넣을 필요가 없습니다.
+- HTML 저장과 PDF 저장은 이미 정리된 미리보기 DOM을 복제해 사용합니다.
 
 ---
 
@@ -180,36 +191,12 @@ function hello() {
 }
 ```
 
-### Marked.js와 통합
+### 렌더링 후 하이라이팅
+
+정리된 미리보기 DOM의 코드 블록을 `hljs.highlightElement()`로 하이라이팅합니다. 언어가 지정되지 않은 블록은 Highlight.js가 자동 감지합니다. Highlight.js를 불러오지 못했으면 이 단계를 건너뜁니다.
 
 ```javascript
-marked.setOptions({
-    highlight: function(code, lang) {
-        // 언어가 지정되었고 Highlight.js가 지원하는 경우
-        if (lang && hljs.getLanguage(lang)) {
-            try {
-                return hljs.highlight(code, { language: lang }).value;
-            } catch (e) {
-                console.error('Highlight error:', e);
-            }
-        }
-        // 언어 미지정 시 자동 감지
-        return hljs.highlightAuto(code).value;
-    }
-});
-```
-
-### 동적 하이라이팅
-
-Marked.js의 `highlight` 옵션은 초기 파싱 시에만 적용됩니다.
-**동적으로 추가된 코드 블록**은 별도로 하이라이팅해야 합니다:
-
-```javascript
-function updatePreview() {
-    const markdown = editor.value;
-    preview.innerHTML = marked.parse(markdown);
-    
-    // 이미 파싱된 HTML 내의 코드 블록을 다시 하이라이팅
+if (typeof hljs !== 'undefined') {
     preview.querySelectorAll('pre code').forEach(block => {
         hljs.highlightElement(block);
     });
@@ -222,8 +209,8 @@ Highlight.js는 **CSS 파일로 테마**를 제공합니다. 다크/라이트 �
 
 ```html
 <!-- 두 테마를 모두 로드하고, disabled 속성으로 전환 -->
-<link rel="stylesheet" href=".../github-dark.min.css" id="hljs-theme-dark">
-<link rel="stylesheet" href=".../github.min.css" id="hljs-theme-light" disabled>
+<link rel="stylesheet" href=".../github.min.css" id="hljs-theme-light">
+<link rel="stylesheet" href=".../github-dark.min.css" id="hljs-theme-dark" disabled>
 ```
 
 ```javascript
@@ -293,14 +280,14 @@ Highlight.js는 **190개 이상의 언어**를 지원합니다:
 - [ ] 미완료 항목
 ```
 
-**파싱 결과**:
+**렌더링 결과** (`task-list-item` 클래스는 후처리에서 추가):
 ```html
 <ul>
   <li class="task-list-item">
-    <input type="checkbox" checked disabled> 완료된 항목
+    <input checked="" disabled="" type="checkbox"> 완료된 항목
   </li>
   <li class="task-list-item">
-    <input type="checkbox" disabled> 미완료 항목
+    <input disabled="" type="checkbox"> 미완료 항목
   </li>
 </ul>
 ```
@@ -316,7 +303,7 @@ Highlight.js는 **190개 이상의 언어**를 지원합니다:
 ### GFM 활성화
 
 ```javascript
-marked.setOptions({
+marked.use({
     gfm: true,     // GFM 활성화
     breaks: true   // 줄바꿈을 <br>로 (GFM 스타일)
 });
@@ -326,33 +313,29 @@ marked.setOptions({
 
 ## 실시간 미리보기
 
-### 이벤트 기반 업데이트
+### 이벤트 기반 업데이트 (디바운스)
 
 ```javascript
-const editor = document.getElementById('editor');
-const preview = document.getElementById('preview');
-
 function updatePreview() {
+    clearTimeout(previewTimer);
     const markdown = editor.value;
-    
-    // 1. 마크다운 파싱
-    preview.innerHTML = marked.parse(markdown);
-    
-    // 2. 코드 하이라이팅 재적용
-    preview.querySelectorAll('pre code').forEach(block => {
-        hljs.highlightElement(block);
-    });
-    
-    // 3. 글자/단어 수 업데이트
-    updateWordCount(markdown);
-    
-    // 4. 자동 저장
-    localStorage.setItem('markdown-content', markdown);
+    renderPreviewHtml(markdown);          // marked → DOMPurify → KaTeX
+    // ... Highlight.js, 표/알림/체크박스 후처리, 코드 복사 버튼
+    storageSet('markdown-content', markdown);   // 자동 저장 (실패 시 1회 알림)
 }
 
-// input 이벤트: 모든 입력에 반응
-editor.addEventListener('input', updatePreview);
+// 입력할 때마다 렌더링하지 않고, 입력이 120ms 멈추면 한 번 렌더링·저장
+function schedulePreview() {
+    clearTimeout(previewTimer);
+    previewTimer = setTimeout(updatePreview, 120);
+}
+editor.addEventListener('input', schedulePreview);
+
+// 페이지를 떠날 때 대기 중인 저장을 즉시 실행
+window.addEventListener('pagehide', () => { if (previewTimer) updatePreview(); });
 ```
+
+Marked 파싱, KaTeX, Highlight.js 자동 감지, LocalStorage 쓰기를 키 입력마다 반복하지 않도록 디바운스합니다. 템플릿 적용, 지우기, 단축키처럼 한 번에 바뀌는 경우에는 `updatePreview()`를 바로 호출합니다.
 
 ### 왜 `input` 이벤트인가?
 
@@ -366,50 +349,36 @@ editor.addEventListener('input', updatePreview);
 `input` 이벤트는 키보드 입력, 복사/붙여넣기, 드래그앤드롭 등
 **모든 값 변경**을 감지합니다.
 
-### 글자/단어 수 계산
+### 되돌리기 가능한 텍스트 교체
+
+`editor.value = ...`로 값을 바꾸면 브라우저의 실행 취소 기록이 사라집니다. 템플릿 적용, 지우기, 파일 열기, `Tab`/`Ctrl+B` 같은 편집은 범위를 선택한 뒤 `document.execCommand('insertText')`로 교체해 `Ctrl+Z`로 되돌릴 수 있게 합니다. 지원하지 않는 브라우저에서는 값을 직접 설정합니다.
 
 ```javascript
-function updateWordCount(markdown) {
-    // 글자 수: 문자열 길이
-    const chars = markdown.length;
-    
-    // 단어 수: 공백으로 분리
-    const words = markdown.trim() 
-        ? markdown.trim().split(/\s+/).length 
-        : 0;
-    
-    wordCount.textContent = `${chars.toLocaleString()} 자 · ${words.toLocaleString()} 단어`;
+function replaceRange(from, to, text) {
+    editor.focus({ preventScroll: true });
+    editor.setSelectionRange(from, to);
+    const expected = editor.value.slice(0, from) + text + editor.value.slice(to);
+    let inserted = false;
+    try {
+        inserted = text ? document.execCommand('insertText', false, text)
+                        : (from === to || document.execCommand('delete'));
+    } catch (e) {}
+    if (!inserted || editor.value !== expected) {
+        editor.value = expected;   // fallback: undo 기록 없음
+    }
 }
 ```
 
-**정규표현식 `\s+` 설명**:
-- `\s`: 공백 문자 (스페이스, 탭, 줄바꿈)
-- `+`: 1개 이상 연속
+문서 전체를 바꾸는 동작(템플릿, 지우기, 파일 드롭)은 편집기에 내용이 있고 그 내용이 마지막으로 불러온 템플릿/파일과 다르면 `confirm()`으로 먼저 확인합니다.
 
 ### Tab 키 지원
 
-기본적으로 `Tab` 키는 포커스를 이동시킵니다. 에디터에서는 들여쓰기로 사용:
+- `Tab`: 선택이 없으면 커서 위치에 공백 4칸, 선택이 있으면 선택한 모든 줄(빈 줄 제외)을 들여쓰기
+- `Shift+Tab`: 현재 줄 또는 선택한 줄에서 앞 공백 최대 4칸(또는 탭 1개)을 제거
+- IME 조합 중(`e.isComposing` 또는 `keyCode === 229`)에는 처리하지 않음
+- `Esc`를 누른 뒤 `Tab`을 누르면 기본 포커스 이동을 허용해 키보드 트랩을 피함
 
-```javascript
-editor.addEventListener('keydown', (e) => {
-    if (e.key === 'Tab') {
-        e.preventDefault();  // 기본 동작 방지
-        
-        const start = editor.selectionStart;
-        const end = editor.selectionEnd;
-        
-        // 현재 커서 위치에 4칸 스페이스 삽입
-        editor.value = editor.value.substring(0, start) 
-                     + '    ' 
-                     + editor.value.substring(end);
-        
-        // 커서를 삽입된 스페이스 뒤로 이동
-        editor.selectionStart = editor.selectionEnd = start + 4;
-        
-        updatePreview();
-    }
-});
-```
+줄 단위 계산은 순수 함수 `indentLines(value, start, end, outdent)`가 맡고, 결과 텍스트를 `replaceRange()`로 적용한 뒤 선택 범위를 복원합니다.
 
 ---
 
@@ -445,8 +414,8 @@ document.getElementById('download-md').addEventListener('click', () => {
     // 4. 프로그래밍 방식으로 클릭
     a.click();
     
-    // 5. 메모리 정리
-    URL.revokeObjectURL(url);
+    // 5. 메모리 정리 (다운로드가 시작될 시간을 준 뒤 해제)
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
     
     showToast('다운로드 완료!');
 });
@@ -469,7 +438,7 @@ document.getElementById('download-md').addEventListener('click', () => {
 4. 프로그래밍 클릭
    → 브라우저 다운로드 시작
 
-5. URL 해제
+5. URL 해제 (1초 뒤)
    → 메모리 누수 방지
 ```
 
@@ -486,36 +455,40 @@ document.getElementById('download-md').addEventListener('click', () => {
 
 ## 화면 동일 PDF 저장
 
-PDF 버튼은 브라우저 인쇄 기능을 호출하지 않고 `html2canvas`로 현재 미리보기 패널을 시각적으로 캡처합니다. 패널 전체를 복제해 캡처하므로 일반 모드와 전체화면 읽기 모드의 스타일을 유지합니다. 캔버스를 A4 비율의 페이지 단위로 잘라 `jsPDF`에 넣고 파일을 즉시 다운로드합니다. `document.fonts.ready`와 미리보기 이미지 로딩을 기다리므로 웹폰트가 기본 글꼴로 바뀌거나 이미지가 빈칸으로 출력되는 문제를 줄입니다.
+PDF 버튼은 브라우저 인쇄 기능을 호출하지 않습니다. 정리된 미리보기 DOM을 복제해 폭 700px의 PDF 전용 컨테이너(`.pdf-x`)에 넣고, 이 컨테이너만 `html2canvas`로 캡처합니다. 화면 스타일을 그대로 쓰지 않고 PDF 전용 스타일(14px 본문, 행간 1.65, GitHub 계열 색상)을 적용하며, 현재 라이트/다크 테마에 맞는 색만 고릅니다. 전체화면 읽기 모드의 글자 크기·폭·행간 설정은 반영되지 않습니다.
 
-이 방식은 텍스트를 PDF의 선택 가능한 텍스트 레이어로 변환하지 않고 화면을 이미지로 보존합니다. 따라서 브라우저별 PDF 레이아웃 차이 없이 시각적 형태를 우선적으로 유지합니다.
+`html { zoom: 0.9 }`가 캡처 크기를 바꾸지 않도록 캡처하는 동안 `zoom`을 1로 바꿉니다. 페이지 나눔 위치를 정하기 위한 블록 위치(`getBoundingClientRect`)도 **zoom을 되돌리기 전에** 측정해 캔버스 좌표와 어긋나지 않게 합니다. 블록 경계에서 A4 페이지를 나누므로 문단·코드 블록·표·이미지가 가능하면 잘리지 않으며, 한 페이지보다 긴 블록만 나뉩니다. `document.fonts.ready`와 이미지 로딩을 기다린 뒤 캡처합니다.
+
+이 방식은 텍스트를 PDF의 선택 가능한 텍스트 레이어로 변환하지 않고 이미지로 보존합니다.
 
 ## LocalStorage 활용
 
 ### 자동 저장
 
-모든 입력은 **LocalStorage에 자동 저장**됩니다:
+모든 입력은 렌더링 후 **LocalStorage에 자동 저장**됩니다. 비공개 모드나 저장 공간 부족에서는 `localStorage`가 예외를 던질 수 있으므로 모든 접근을 감쌉니다:
 
 ```javascript
-function updatePreview() {
-    const markdown = editor.value;
-    preview.innerHTML = marked.parse(markdown);
-    
-    // 자동 저장
-    localStorage.setItem('markdown-content', markdown);
+function storageGet(key) {
+    try { return localStorage.getItem(key); } catch (e) { return null; }
+}
+function storageSet(key, value) {
+    try { localStorage.setItem(key, value); return true; } catch (e) { return false; }
 }
 ```
 
+저장에 실패하면 토스트로 한 번 알리고, 다음에 저장이 성공할 때까지 반복해서 알리지 않습니다.
+
 ### 복원
 
-페이지 로드 시 저장된 내용 복원:
+페이지 로드 시 저장된 내용 복원. 빈 문자열도 "저장된 빈 문서"이므로 `null`과 구분합니다:
 
 ```javascript
-const savedContent = localStorage.getItem('markdown-content');
-if (savedContent) {
+const savedContent = storageGet('markdown-content');
+if (savedContent !== null) {
     editor.value = savedContent;
     updatePreview();
 }
+// 저장된 내용이 없을 때만 전체 문법 예제 템플릿을 표시
 ```
 
 ### 테마 저장
@@ -525,7 +498,7 @@ if (savedContent) {
 localStorage.setItem('markdown-preview-theme', 'dark');
 
 // 저장된 테마가 없으면 운영체제 설정을 사용
-const savedTheme = localStorage.getItem('markdown-preview-theme');
+const savedTheme = storageGet('markdown-preview-theme');
 const theme = savedTheme || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
 ```
 
@@ -546,7 +519,11 @@ const theme = savedTheme || (matchMedia('(prefers-color-scheme: dark)').matches 
 // 이 앱에서 사용하는 키들
 {
     'markdown-content': '# 문서 내용...',
-    'markdown-preview-theme': 'dark' | 'light'
+    'markdown-filename': '열었던 파일 이름.md',
+    'markdown-preview-theme': 'dark' | 'light',
+    'preview-font-size': '18',                 // 전체화면 읽기 모드 글자 크기(px)
+    'preview-reading-width-percent': '60',     // 읽기 폭(%)
+    'preview-line-height': '1.87'              // 행간
 }
 ```
 
@@ -570,13 +547,16 @@ CSS Grid를 사용한 **50:50 분할**:
 
 ### 반응형 디자인
 
-모바일에서는 **세로 분할**:
+모바일에서는 **세로 분할**하고, 상단 버튼은 글자를 유지한 채 줄바꿈합니다:
 
 ```css
 @media (max-width: 900px) {
     .editor-container {
         grid-template-columns: 1fr;         /* 1열 */
         grid-template-rows: 1fr 1fr;        /* 2행 */
+    }
+    .header-actions {
+        flex-wrap: wrap;                    /* 버튼 라벨을 숨기지 않고 줄바꿈 */
     }
 }
 ```
@@ -592,16 +572,20 @@ Desktop (가로 분할)          Mobile (세로 분할)
 
 ### 전체화면 모드
 
+미리보기 패널만 전체화면(가운데 정렬 읽기 모드)으로 전환할 수 있습니다. 전체화면에서는 목차와 글자 크기·폭·행간 설정이 나타납니다.
+
 ```javascript
-document.getElementById('fullscreen-editor').addEventListener('click', () => {
-    document.getElementById('editor-panel').classList.toggle('fullscreen');
+document.getElementById('fullscreen-preview').addEventListener('click', () => {
+    const panel = document.getElementById('preview-panel');
+    if (panel.classList.contains('fullscreen')) exitFullscreen(panel);
+    else panel.classList.add('fullscreen');
 });
 
 // ESC 키로 종료
 document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
         document.querySelectorAll('.panel.fullscreen').forEach(panel => {
-            panel.classList.remove('fullscreen');
+            exitFullscreen(panel);
         });
     }
 });
@@ -621,20 +605,24 @@ document.addEventListener('keydown', (e) => {
 
 ### 드롭다운 메뉴
 
+템플릿 메뉴는 `role="menu"` / `role="menuitem"`과 `aria-expanded`를 사용하며 키보드로 조작할 수 있습니다: 버튼에서 `↓` 또는 `Enter`/`Space`로 열기, `↑`/`↓`/`Home`/`End`로 이동, `Enter`/`Space`로 선택, `Esc`로 닫고 버튼으로 포커스 복귀.
+
 ```javascript
-const templatesBtn = document.getElementById('templates-btn');
-const templatesMenu = document.getElementById('templates-menu');
+function setTemplatesMenu(open, { focusItem = false, returnFocus = false } = {}) {
+    templatesMenu.classList.toggle('show', open);
+    templatesBtn.setAttribute('aria-expanded', String(open));
+    if (open && focusItem) templateItems[0].focus();
+    if (!open && returnFocus) templatesBtn.focus();
+}
 
 // 버튼 클릭 시 토글
 templatesBtn.addEventListener('click', (e) => {
     e.stopPropagation();  // 이벤트 버블링 방지
-    templatesMenu.classList.toggle('show');
+    setTemplatesMenu(!templatesMenu.classList.contains('show'), { focusItem: e.detail === 0 });
 });
 
 // 외부 클릭 시 닫기
-document.addEventListener('click', () => {
-    templatesMenu.classList.remove('show');
-});
+document.addEventListener('click', () => setTemplatesMenu(false));
 ```
 
 **`stopPropagation()` 필요 이유**:
@@ -650,19 +638,26 @@ document.addEventListener('click', () => {
 ### 토스트 알림
 
 ```javascript
-function showToast(message) {
-    // 기존 토스트 제거
-    const existing = document.querySelector('.toast');
-    if (existing) existing.remove();
-    
-    // 새 토스트 생성
+let toastTimer = null;
+function showToast(message, { top = false } = {}) {
+    // 기존 토스트와 타이머 제거
+    document.querySelector('.toast')?.remove();
+    clearTimeout(toastTimer);
+
+    // 새 토스트 생성 (화면용). 스크린 리더에는 #toast-live(aria-live)로 알림
     const toast = document.createElement('div');
     toast.className = 'toast';
+    toast.setAttribute('aria-hidden', 'true');
+    if (top) toast.classList.add('toast-top');
     toast.textContent = message;
     document.body.appendChild(toast);
-    
+    document.getElementById('toast-live').textContent = message;
+
     // 2초 후 제거
-    setTimeout(() => toast.remove(), 2000);
+    toastTimer = setTimeout(() => {
+        toast.remove();
+        document.getElementById('toast-live').textContent = '';
+    }, 2000);
 }
 ```
 
@@ -672,10 +667,11 @@ function showToast(message) {
     bottom: 30px;
     left: 50%;
     transform: translateX(-50%);
-    background: var(--accent-primary);
-    color: white;
+    background: var(--bg-card);
+    color: var(--text-primary);
+    border: 1px solid var(--border-color);
     padding: 12px 24px;
-    border-radius: 8px;
+    border-radius: 0;
     animation: slideUp 0.3s ease;
 }
 
@@ -693,19 +689,19 @@ function showToast(message) {
 
 ### 클립보드 복사
 
+`navigator.clipboard`는 보안 컨텍스트가 아니거나 권한이 거부되면 없거나 실패할 수 있으므로, 실패 시에도 알림을 보여 줍니다. 코드 블록의 `복사` 버튼도 같은 함수를 사용하며 실패하면 `복사 실패`로 표시됩니다. 코드 복사 버튼은 마우스를 올리거나 키보드 포커스가 들어오면 나타나고, 터치 기기(`hover: none`)에서는 항상 보입니다.
+
 ```javascript
+function copyText(text) {
+    return Promise.resolve().then(() => navigator.clipboard.writeText(text));
+}
+
 // Markdown 복사
 document.getElementById('copy-md').addEventListener('click', () => {
-    navigator.clipboard.writeText(editor.value).then(() => {
-        showToast('Markdown 복사 완료!');
-    });
-});
-
-// 렌더링된 HTML 복사
-document.getElementById('copy-html').addEventListener('click', () => {
-    navigator.clipboard.writeText(preview.innerHTML).then(() => {
-        showToast('HTML 복사 완료!');
-    });
+    copyText(editor.value).then(
+        () => showToast('Markdown 복사 완료!'),
+        () => showToast('클립보드에 복사하지 못했습니다')
+    );
 });
 ```
 
@@ -713,25 +709,9 @@ document.getElementById('copy-html').addEventListener('click', () => {
 
 ## 성능 고려사항
 
-### 디바운싱 (선택적)
+### 디바운싱
 
-대용량 문서의 경우 **디바운싱**을 적용할 수 있습니다:
-
-```javascript
-function debounce(func, wait) {
-    let timeout;
-    return function(...args) {
-        clearTimeout(timeout);
-        timeout = setTimeout(() => func.apply(this, args), wait);
-    };
-}
-
-// 100ms 대기 후 업데이트
-const debouncedUpdate = debounce(updatePreview, 100);
-editor.addEventListener('input', debouncedUpdate);
-```
-
-**현재 구현에서는 사용하지 않음**: 일반적인 문서 크기에서는 즉각적인 피드백이 더 나은 UX를 제공합니다.
+입력 중에는 120ms 디바운스로 렌더링과 저장을 묶습니다([실시간 미리보기](#실시간-미리보기) 참고). 사람이 느끼기에는 거의 즉시 반영되면서, 긴 문서에서 키 입력마다 Marked·KaTeX·Highlight.js 자동 감지와 LocalStorage 쓰기를 반복하지 않습니다.
 
 ### Marked.js 비동기 처리
 
@@ -755,7 +735,8 @@ marked.parse(markdown, { async: true })
 |------|------|
 | Markdown 파싱 | Marked.js |
 | 코드 하이라이팅 | Highlight.js |
-| 실시간 업데이트 | `input` 이벤트 |
+| HTML 정리 | DOMPurify |
+| 실시간 업데이트 | `input` 이벤트 + 120ms 디바운스 |
 | 파일 다운로드 | Blob API |
 | 데이터 저장 | LocalStorage |
 | 테마 전환 | CSS 변수 + disabled 속성 |
@@ -765,7 +746,7 @@ marked.parse(markdown, { async: true })
 1. **이미지 업로드**: Base64 인코딩 또는 외부 서비스 연동
 2. **협업 편집**: WebSocket 실시간 동기화
 3. **오프라인 지원**: Service Worker로 PWA 구현
-4. **내보내기**: PDF 변환 (html2pdf.js)
+4. **내보내기**: 선택 가능한 텍스트가 있는 PDF (현재는 이미지 기반)
 
 ### 참고 자료
 
