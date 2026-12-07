@@ -1484,18 +1484,10 @@
             }
         }
 
-        // Content last loaded from a template or file and not edited since.
-        let pristineContent = null;
-        function canReplaceDocument(message) {
-            if (!editor.value.trim() || editor.value === pristineContent) return true;
-            return confirm(`${message}\n편집기에서 Ctrl+Z(⌘Z)로 되돌릴 수 있습니다.`);
-        }
-
         function replaceDocument(text) {
             const fullscreen = document.getElementById('preview-panel').classList.contains('fullscreen');
             const previousFocus = document.activeElement;
             replaceRange(0, editor.value.length, text);
-            pristineContent = editor.value;
             updatePreview();
             // Do not leave focus in the editor hidden behind the fullscreen preview.
             if (fullscreen && previousFocus !== editor) {
@@ -1531,8 +1523,6 @@
                 showToast('Markdown 파일(.md, .markdown)만 열 수 있습니다');
                 return;
             }
-
-            if (!canReplaceDocument(`현재 문서를 ${file.name} 파일 내용으로 바꿀까요?`)) return;
 
             const reader = new FileReader();
             reader.onload = () => {
@@ -1896,7 +1886,6 @@ print(greeting("World"))
 
         function applyTemplate(item) {
             setTemplatesMenu(false);
-            if (!canReplaceDocument('현재 문서를 템플릿으로 바꿀까요?')) return;
             replaceDocument(templates[item.dataset.template]);
             setDocumentName('');
             showToast('템플릿이 적용되었습니다');
@@ -2223,7 +2212,6 @@ print(greeting("World"))
 
         // Clear
         document.getElementById('clear-btn').addEventListener('click', () => {
-            if (!canReplaceDocument('현재 문서를 모두 지울까요?')) return;
             replaceDocument('');
             setDocumentName('');
             editor.focus();
@@ -2494,7 +2482,6 @@ print(greeting("World"))
         // Initial preview
         if (savedContent === null) {
             editor.value = templates.all;
-            pristineContent = templates.all;
             updatePreview();
         }
 
