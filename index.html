@@ -766,35 +766,26 @@
         #preview-toc .toc-row {
             display: flex;
             align-items: flex-start;
+            gap: 2px;
             padding-left: calc((var(--heading-level) - 1) * 2px);
         }
+        #preview-toc .toc-row + .toc-row { margin-top: 2px; }
         #preview-toc .toc-row[hidden] { display: none; }
+        /* Table of contents entries are plain default buttons; the expand
+           button and the spacer share a width so titles line up. */
         #preview-toc .toc-expand, #preview-toc .toc-spacer {
-            flex: 0 0 9px;
-            width: 9px;
-            padding: 4px 0;
+            flex: 0 0 2em;
+            width: 2em;
         }
-        #preview-toc .toc-expand {
-            border: 0;
-            background: transparent;
-            color: var(--text-primary);
-            font-size: 0.6rem;
-            cursor: pointer;
-        }
+        #preview-toc .toc-expand, #preview-toc .toc-item { padding: revert; }
         #preview-toc .toc-item {
             display: block;
             flex: 1;
             min-width: 0;
-            padding: 4px 2px;
-            border: 0;
-            background: transparent;
-            color: var(--text-primary);
             text-align: left;
             overflow-wrap: anywhere;
-            cursor: pointer;
         }
-        #preview-toc .toc-item:hover,
-        #preview-toc .toc-item[aria-current="location"] { background: var(--code-bg); }
+        #preview-toc .toc-item[aria-current="location"] { font-weight: bold; }
 
         .fullscreen-document-name { display: none; }
         #preview-panel.fullscreen .fullscreen-document-name {
