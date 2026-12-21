@@ -66,6 +66,8 @@
             --table-border: #888;
             --table-alt-bg: white;
             --overlay-bg: rgba(255, 255, 255, 0.8);
+            --hover-bg: #fff6cc;
+            --current-mark: #e0b400;
         }
 
         :root[data-theme="dark"] {
@@ -86,6 +88,8 @@
             --table-border: #888;
             --table-alt-bg: #161616;
             --overlay-bg: rgba(22, 22, 22, 0.8);
+            --hover-bg: #2e2a1a;
+            --current-mark: #c9a227;
         }
 
         html {
@@ -405,6 +409,17 @@
         .preview .footnotes p { margin-bottom: 0.4em; }
         .preview sup { line-height: 0; }
         .preview :is(h1, h2, h3, h4, h5, h6) { scroll-margin-top: 16px; }
+
+        /* Block under the mouse, and the block holding the editor's cursor. */
+        .preview :is(p, h1, h2, h3, h4, h5, h6, li, tr, dt, dd, .math-block) {
+            transition: background-color 0.15s ease;
+        }
+        .preview .block-hover {
+            background-color: var(--hover-bg);
+        }
+        .preview .editor-current {
+            box-shadow: -10px 0 0 -6px var(--current-mark);
+        }
 
         /* Code */
         .preview code {
@@ -1124,6 +1139,8 @@
             typeof markedFootnote === 'undefined' && 'marked-footnote'
         ].filter(Boolean);
 
+        let renderedTokens = null;
+
         // Configure Marked.js for GFM (v12 API)
         if (hasMarked) {
             marked.use({
@@ -1133,6 +1150,9 @@
             });
             if (typeof markedGfmHeadingId !== 'undefined') marked.use(markedGfmHeadingId.gfmHeadingId());
             if (typeof markedFootnote !== 'undefined') marked.use(markedFootnote());
+            // Keep the top-level tokens of the last parse: their `raw` text says
+            // which part of the editor text each rendered block came from.
+            marked.use({ hooks: { processAllTokens(tokens) { renderedTokens = tokens; return tokens; } } });
         }
 
         // Rendered Markdown is untrusted (it can contain raw HTML and is restored
@@ -1313,6 +1333,193 @@
         }
         editor.addEventListener('scroll', () => syncScroll(editor, preview));
         preview.addEventListener('scroll', () => syncScroll(preview, editor));
+
+        // Scroll a pane without letting the scroll sync move the other pane.
+        function scrollPaneTo(pane, top) {
+            const max = Math.max(0, pane.scrollHeight - pane.clientHeight);
+            const next = Math.max(0, Math.min(max, top));
+            if (Math.abs(pane.scrollTop - next) < 1) return;
+            pane.scrollTop = next;
+            pendingScrollPositions.set(pane, pane.scrollTop);
+        }
+
+        // Each rendered block gets data-src-start/end: the range of editor text
+        // (character offsets) it was rendered from. Top-level blocks match the
+        // top-level tokens one to one; list items are found inside their list.
+        // If the counts disagree, no block is marked rather than a wrong one.
+        function setSourceRange(el, start, end) {
+            el.dataset.srcStart = start;
+            el.dataset.srcEnd = end;
+        }
+
+        function annotateListItems(listEl, token, markdown, start, end) {
+            const items = Array.from(listEl.children).filter(el => el.tagName === 'LI');
+            if (items.length !== token.items.length) return;
+            let from = start;
+            token.items.forEach((item, i) => {
+                // Nested items are dedented by Marked, so a multi-line one is not
+                // found verbatim; it then falls back to its parent item.
+                const at = markdown.indexOf(item.raw, from);
+                if (!item.raw || at < 0 || at + item.raw.length > end) return;
+                const itemEnd = at + item.raw.length;
+                setSourceRange(items[i], at, itemEnd);
+                from = itemEnd;
+                const nestedTokens = (item.tokens || []).filter(t => t.type === 'list');
+                const nestedLists = Array.from(items[i].children).filter(el => el.tagName === 'UL' || el.tagName === 'OL');
+                nestedTokens.forEach((nested, k) => {
+                    if (nestedLists[k]) annotateListItems(nestedLists[k], nested, markdown, at, itemEnd);
+                });
+            });
+        }
+
+        function annotateSourcePositions(tokens, markdown) {
+            if (!tokens) return;
+            const blocks = Array.from(preview.children).filter(el => !el.matches('section.footnotes'));
+            const spans = [];
+            let offset = 0;
+            for (const token of tokens) {
+                if (token.type === 'footnotes') continue; // the footnote list, rendered at the end
+                const raw = token.raw || '';
+                let count = 1;
+                if (token.type === 'space' || token.type === 'def' || token.type === 'footnote') {
+                    count = 0;
+                } else if (token.type === 'html') {
+                    const template = document.createElement('template');
+                    template.innerHTML = DOMPurify.sanitize(raw, PURIFY_CONFIG);
+                    count = template.content.children.length;
+                }
+                for (let i = 0; i < count; i++) spans.push({ token, start: offset, end: offset + raw.length });
+                offset += raw.length;
+            }
+            if (offset !== markdown.length || spans.length !== blocks.length) return;
+            spans.forEach((span, i) => {
+                setSourceRange(blocks[i], span.start, span.end);
+                if (span.token.type === 'list') annotateListItems(blocks[i], span.token, markdown, span.start, span.end);
+            });
+        }
+
+        // The innermost block rendered from the text at `pos`. Blocks are visited
+        // in document order, so a list item wins over its list and the next block
+        // wins at a shared boundary.
+        function blockAtSource(pos) {
+            let found = null;
+            preview.querySelectorAll('[data-src-start]').forEach(el => {
+                if (pos >= Number(el.dataset.srcStart) && pos <= Number(el.dataset.srcEnd)) found = el;
+            });
+            return found;
+        }
+
+        // Hovering a block in the preview shades it.
+        const HOVER_BLOCKS = 'p, h1, h2, h3, h4, h5, h6, li, tr, dt, dd, .math-block';
+        let hoveredBlock = null;
+        function setHoveredBlock(block) {
+            if (block === hoveredBlock) return;
+            hoveredBlock?.classList.remove('block-hover');
+            hoveredBlock = block;
+            hoveredBlock?.classList.add('block-hover');
+        }
+        preview.addEventListener('mouseover', event => {
+            const block = event.target.closest?.(HOVER_BLOCKS);
+            setHoveredBlock(block && preview.contains(block) ? block : null);
+        });
+        preview.addEventListener('mouseleave', () => setHoveredBlock(null));
+
+        // The block holding the editor's cursor is marked in the preview and
+        // scrolled into view when it is off screen.
+        let editorCurrentBlock = null;
+        function isPreviewFullscreen() {
+            return document.getElementById('preview-panel').classList.contains('fullscreen');
+        }
+        function updateEditorCurrent() {
+            let block = null;
+            if (document.activeElement === editor && !isPreviewFullscreen()) {
+                const caret = editor.selectionDirection === 'backward' ? editor.selectionStart : editor.selectionEnd;
+                block = blockAtSource(caret);
+            }
+            if (block !== editorCurrentBlock) {
+                editorCurrentBlock?.classList.remove('editor-current');
+                editorCurrentBlock = block;
+                editorCurrentBlock?.classList.add('editor-current');
+            }
+            if (!block) return;
+            const previewRect = preview.getBoundingClientRect();
+            const blockRect = block.getBoundingClientRect();
+            const scale = preview.offsetWidth ? previewRect.width / preview.offsetWidth : 1;
+            const margin = 24 * scale;
+            let distance = 0;
+            if (blockRect.height > previewRect.height - 2 * margin || blockRect.top < previewRect.top + margin) {
+                distance = blockRect.top - previewRect.top - margin;
+            } else if (blockRect.bottom > previewRect.bottom - margin) {
+                distance = blockRect.bottom - previewRect.bottom + margin;
+            }
+            // A tall block that already fills the view stays where it is.
+            if (blockRect.top < previewRect.bottom && blockRect.bottom > previewRect.top &&
+                blockRect.height > previewRect.height - 2 * margin) distance = 0;
+            if (distance) scrollPaneTo(preview, preview.scrollTop + distance / (scale || 1));
+        }
+        let editorCurrentTimer = null;
+        function scheduleEditorCurrent() {
+            clearTimeout(editorCurrentTimer);
+            editorCurrentTimer = setTimeout(updateEditorCurrent, 0);
+        }
+        ['selectionchange', 'keyup', 'mouseup', 'focus', 'blur'].forEach(type => editor.addEventListener(type, scheduleEditorCurrent));
+        document.addEventListener('selectionchange', () => {
+            if (document.activeElement === editor) scheduleEditorCurrent();
+        });
+
+        // Pixel offset of a character in the editor, measured on a hidden copy
+        // that wraps the text the same way.
+        function editorOffsetTop(pos) {
+            const style = getComputedStyle(editor);
+            const mirror = document.createElement('div');
+            ['boxSizing', 'width', 'paddingTop', 'paddingRight', 'paddingBottom', 'paddingLeft',
+                'borderTopWidth', 'borderRightWidth', 'borderBottomWidth', 'borderLeftWidth',
+                'fontFamily', 'fontSize', 'fontWeight', 'fontStyle', 'letterSpacing', 'lineHeight',
+                'tabSize', 'textIndent', 'textTransform', 'wordSpacing', 'overflowWrap', 'wordBreak']
+                .forEach(prop => { mirror.style[prop] = style[prop]; });
+            mirror.style.width = editor.clientWidth + 'px';
+            mirror.style.boxSizing = 'border-box';
+            mirror.style.borderStyle = 'solid';
+            mirror.style.borderColor = 'transparent';
+            mirror.style.borderLeftWidth = mirror.style.borderRightWidth = '0px';
+            mirror.style.whiteSpace = 'pre-wrap';
+            mirror.style.position = 'absolute';
+            mirror.style.visibility = 'hidden';
+            mirror.style.top = '0';
+            mirror.style.left = '-9999px';
+            mirror.textContent = editor.value.slice(0, pos);
+            const marker = document.createElement('span');
+            marker.textContent = '\u200b';
+            mirror.appendChild(marker);
+            editor.parentNode.appendChild(mirror);
+            const top = marker.offsetTop - parseFloat(style.paddingTop) - parseFloat(style.borderTopWidth);
+            mirror.remove();
+            return top;
+        }
+
+        // Double-clicking a block in the preview puts the editor cursor at the
+        // start of its Markdown source.
+        preview.addEventListener('dblclick', event => {
+            if (isPreviewFullscreen()) return;
+            if (event.target.closest?.('a, button, input, summary')) return;
+            const block = event.target.closest?.('[data-src-start]');
+            if (!block || !preview.contains(block)) return;
+            const pos = Number(block.dataset.srcStart);
+            editor.focus({ preventScroll: true });
+            editor.setSelectionRange(pos, pos);
+            scrollPaneTo(editor, editorOffsetTop(pos) - editor.clientHeight / 3);
+            updateEditorCurrent();
+        });
+
+        // Live marks are for this page only, not for exported copies.
+        function stripLiveMarks(root) {
+            root.querySelectorAll('.block-hover, .editor-current').forEach(el => el.classList.remove('block-hover', 'editor-current'));
+            root.querySelectorAll('[data-src-start]').forEach(el => {
+                el.removeAttribute('data-src-start');
+                el.removeAttribute('data-src-end');
+            });
+            root.querySelectorAll('[class=""]').forEach(el => el.removeAttribute('class'));
+        }
         const dropOverlay = document.getElementById('drop-overlay');
 
         let previewTimer = null;
@@ -1327,17 +1534,23 @@
                 const source = document.createElement('pre');
                 source.textContent = markdown;
                 preview.replaceChildren(message, source);
-                return;
+                return null;
             }
+            renderedTokens = null;
             preview.innerHTML = DOMPurify.sanitize(marked.parse(markdown), PURIFY_CONFIG);
             renderMathPlaceholders(preview);
+            const tokens = renderedTokens;
+            renderedTokens = null;
+            return tokens;
         }
 
         function updatePreview() {
             clearTimeout(previewTimer);
             previewTimer = null;
             const markdown = editor.value;
-            renderPreviewHtml(markdown);
+            hoveredBlock = null;
+            editorCurrentBlock = null;
+            const tokens = renderPreviewHtml(markdown);
             if (!toc.hidden) {
                 buildToc();
                 updateCurrentTocItem();
@@ -1384,6 +1597,8 @@
             preview.querySelectorAll('li input[type="checkbox"]').forEach(checkbox => {
                 checkbox.closest('li').classList.add('task-list-item');
             });
+            annotateSourcePositions(tokens, markdown);
+            updateEditorCurrent();
             preview.querySelectorAll('pre').forEach(pre => {
                 if (pre.querySelector('.code-copy-btn')) return;
                 const btn = document.createElement('button');
@@ -1958,6 +2173,7 @@ print(greeting("World"))
             const content = preview.cloneNode(true);
             content.removeAttribute('id');
             content.querySelectorAll('.code-copy-btn').forEach(button => button.remove());
+            stripLiveMarks(content);
             exported.body.appendChild(content);
             downloadBlob(new Blob(['<!DOCTYPE html>\n', exported.documentElement.outerHTML], { type: 'text/html;charset=utf-8' }), exportFilename('html'));
             showToast('HTML 저장 완료!');
@@ -2073,6 +2289,7 @@ print(greeting("World"))
                 document.body.appendChild(exportRoot);
 
                 pdfContent.querySelectorAll('.code-copy-btn').forEach(b => b.remove());
+                stripLiveMarks(pdfContent);
                 pdfContent.querySelectorAll('li input[type="checkbox"]').forEach(cb => {
                     const li = cb.closest('li');
                     if (li) li.classList.add('task-list-item');

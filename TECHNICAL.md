@@ -152,6 +152,8 @@ preview.querySelectorAll('li input[type="checkbox"]').forEach(checkbox => {
 
 같은 단계에서 표를 가로 스크롤 영역으로 감싸고, `> [!NOTE]` 형태의 인용문을 알림 블록으로 바꿉니다.
 
+같은 단계에서 각 블록에 `data-src-start`/`data-src-end`(편집기 글자 위치)를 붙입니다. `marked.use({ hooks: { processAllTokens } })`로 마지막 파싱의 최상위 토큰을 받아, 토큰의 `raw` 길이를 차례로 더해 위치를 구하고 렌더링된 최상위 요소와 1:1로 짝짓습니다(`space`·`footnote`는 요소 없음, `html`은 정리 후 요소 수만큼). 목록 항목은 목록 범위 안에서 항목 `raw`를 찾아 붙입니다. 개수가 맞지 않으면 아무 블록에도 붙이지 않습니다. 이 위치로 편집기 커서가 있는 블록을 미리보기에 표시(`.editor-current`)하고, 미리보기 더블클릭 시 편집기 커서를 원문으로 옮깁니다. 표시용 클래스와 위치 속성은 HTML·PDF 내보내기에서 지웁니다.
+
 ### HTML 정리 (DOMPurify)
 
 마크다운에는 원시 HTML을 쓸 수 있고 내용이 LocalStorage에서 다시 로드되므로, `marked.parse()` 결과는 항상 DOMPurify를 거친 뒤에만 페이지에 들어갑니다.
