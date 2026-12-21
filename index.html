@@ -66,7 +66,6 @@
             --table-border: #888;
             --table-alt-bg: white;
             --overlay-bg: rgba(255, 255, 255, 0.8);
-            --hover-bg: #fff6cc;
             --current-mark: #e0b400;
         }
 
@@ -88,7 +87,6 @@
             --table-border: #888;
             --table-alt-bg: #161616;
             --overlay-bg: rgba(22, 22, 22, 0.8);
-            --hover-bg: #2e2a1a;
             --current-mark: #c9a227;
         }
 
@@ -410,13 +408,7 @@
         .preview sup { line-height: 0; }
         .preview :is(h1, h2, h3, h4, h5, h6) { scroll-margin-top: 16px; }
 
-        /* Block under the mouse, and the block holding the editor's cursor. */
-        .preview :is(p, h1, h2, h3, h4, h5, h6, li, tr, dt, dd, .math-block) {
-            transition: background-color 0.15s ease;
-        }
-        .preview .block-hover {
-            background-color: var(--hover-bg);
-        }
+        /* Block holding the editor's cursor. */
         .preview .editor-current {
             box-shadow: -10px 0 0 -6px var(--current-mark);
         }
@@ -1479,21 +1471,6 @@
             return found;
         }
 
-        // Hovering a block in the preview shades it.
-        const HOVER_BLOCKS = 'p, h1, h2, h3, h4, h5, h6, li, tr, dt, dd, .math-block';
-        let hoveredBlock = null;
-        function setHoveredBlock(block) {
-            if (block === hoveredBlock) return;
-            hoveredBlock?.classList.remove('block-hover');
-            hoveredBlock = block;
-            hoveredBlock?.classList.add('block-hover');
-        }
-        preview.addEventListener('mouseover', event => {
-            const block = event.target.closest?.(HOVER_BLOCKS);
-            setHoveredBlock(block && preview.contains(block) ? block : null);
-        });
-        preview.addEventListener('mouseleave', () => setHoveredBlock(null));
-
         // The block holding the editor's cursor is marked in the preview and
         // scrolled into view when it is off screen.
         let editorCurrentBlock = null;
@@ -1597,7 +1574,7 @@
 
         // Live marks are for this page only, not for exported copies.
         function stripLiveMarks(root) {
-            root.querySelectorAll('.block-hover, .editor-current').forEach(el => el.classList.remove('block-hover', 'editor-current'));
+            root.querySelectorAll('.editor-current').forEach(el => el.classList.remove('editor-current'));
             root.querySelectorAll('[data-src-start]').forEach(el => {
                 el.removeAttribute('data-src-start');
                 el.removeAttribute('data-src-end');
@@ -1632,7 +1609,6 @@
             clearTimeout(previewTimer);
             previewTimer = null;
             const markdown = editor.value;
-            hoveredBlock = null;
             editorCurrentBlock = null;
             const tokens = renderPreviewHtml(markdown);
             if (!toc.hidden) {
