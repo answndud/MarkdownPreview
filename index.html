@@ -1315,8 +1315,64 @@
         });
         preview.addEventListener('scroll', updateCurrentTocItem);
 
-        // Match scroll progress in both panes without feeding programmatic scrolls back.
+        // Keep the editor and the preview showing the same block. Every block
+        // that knows its source range is an anchor: where it starts in the editor
+        // and where it starts in the preview. The top of the view is placed
+        // between the same two anchors in both panes, in proportion. Without
+        // anchors (rendering pending, or source positions unknown), the scroll
+        // progress of the whole pane is used instead. Programmatic scrolls are
+        // not fed back.
         const pendingScrollPositions = new WeakMap();
+        let editorAnchorCache = null;
+
+        function scrollAnchors() {
+            if (previewTimer) return null; // preview is behind the editor text
+            const blocks = Array.from(preview.querySelectorAll('[data-src-start]'));
+            if (!blocks.length) return null;
+            const style = getComputedStyle(editor);
+            const layoutKey = `${editor.clientWidth}|${style.fontSize}|${style.lineHeight}|${style.fontFamily}`;
+            const cache = editorAnchorCache;
+            if (!cache || cache.blocks[0] !== blocks[0] || cache.blocks.length !== blocks.length ||
+                cache.layoutKey !== layoutKey || cache.value !== editor.value) {
+                editorAnchorCache = {
+                    blocks,
+                    layoutKey,
+                    value: editor.value,
+                    tops: measureEditorTops(blocks.map(el => Number(el.dataset.srcStart)))
+                };
+            }
+            const editorTops = editorAnchorCache.tops;
+            const previewRect = preview.getBoundingClientRect();
+            const scale = preview.offsetWidth ? previewRect.width / preview.offsetWidth : 1;
+            const anchors = [{ editor: 0, preview: 0 }];
+            blocks.forEach((el, i) => {
+                const previewTop = (el.getBoundingClientRect().top - previewRect.top) / (scale || 1) - preview.clientTop + preview.scrollTop;
+                const last = anchors[anchors.length - 1];
+                // Keep both sides strictly increasing (a list and its first item
+                // start at the same place).
+                if (editorTops[i] > last.editor && previewTop > last.preview) {
+                    anchors.push({ editor: editorTops[i], preview: previewTop });
+                }
+            });
+            const last = anchors[anchors.length - 1];
+            if (editor.scrollHeight > last.editor && preview.scrollHeight > last.preview) {
+                anchors.push({ editor: editor.scrollHeight, preview: preview.scrollHeight });
+            }
+            return anchors.length > 2 ? anchors : null;
+        }
+
+        function mapScrollTop(source, target, anchors) {
+            const from = source === editor ? 'editor' : 'preview';
+            const to = source === editor ? 'preview' : 'editor';
+            const viewTop = source.scrollTop;
+            let i = 0;
+            while (i + 2 < anchors.length && anchors[i + 1][from] <= viewTop) i++;
+            const a = anchors[i];
+            const b = anchors[i + 1];
+            const fraction = Math.max(0, Math.min(1, (viewTop - a[from]) / (b[from] - a[from])));
+            return a[to] + fraction * (b[to] - a[to]);
+        }
+
         function syncScroll(source, target) {
             const pending = pendingScrollPositions.get(source);
             pendingScrollPositions.delete(source);
@@ -1326,7 +1382,21 @@
             const sourceRange = source.scrollHeight - source.clientHeight;
             const targetRange = Math.max(0, target.scrollHeight - target.clientHeight);
             if (sourceRange <= 0) return;
-            const next = Math.max(0, Math.min(1, source.scrollTop / sourceRange)) * targetRange;
+            const anchors = scrollAnchors();
+            let next;
+            if (anchors) {
+                next = mapScrollTop(source, target, anchors);
+                // Near the end, ease toward the target's own end so both panes
+                // reach the bottom together.
+                const remaining = sourceRange - source.scrollTop;
+                if (remaining < source.clientHeight) {
+                    const weight = 1 - remaining / source.clientHeight;
+                    next += weight * (targetRange - next);
+                }
+            } else {
+                next = Math.max(0, Math.min(1, source.scrollTop / sourceRange)) * targetRange;
+            }
+            next = Math.max(0, Math.min(targetRange, next));
             if (Math.abs(target.scrollTop - next) < 1) return;
             target.scrollTop = next;
             pendingScrollPositions.set(target, target.scrollTop);
@@ -1467,9 +1537,10 @@
             if (document.activeElement === editor) scheduleEditorCurrent();
         });
 
-        // Pixel offset of a character in the editor, measured on a hidden copy
-        // that wraps the text the same way.
-        function editorOffsetTop(pos) {
+        // Pixel offsets of characters in the editor (sorted positions), in the
+        // editor's scroll coordinates, measured on a hidden copy that wraps the
+        // text the same way.
+        function measureEditorTops(positions) {
             const style = getComputedStyle(editor);
             const mirror = document.createElement('div');
             ['boxSizing', 'width', 'paddingTop', 'paddingRight', 'paddingBottom', 'paddingLeft',
@@ -1487,14 +1558,27 @@
             mirror.style.visibility = 'hidden';
             mirror.style.top = '0';
             mirror.style.left = '-9999px';
-            mirror.textContent = editor.value.slice(0, pos);
-            const marker = document.createElement('span');
-            marker.textContent = '\u200b';
-            mirror.appendChild(marker);
+            const text = editor.value;
+            const markers = [];
+            let from = 0;
+            positions.forEach(pos => {
+                const at = Math.max(from, Math.min(text.length, pos));
+                mirror.appendChild(document.createTextNode(text.slice(from, at)));
+                const marker = document.createElement('span');
+                marker.textContent = '\u200b';
+                mirror.appendChild(marker);
+                markers.push(marker);
+                from = at;
+            });
             editor.parentNode.appendChild(mirror);
-            const top = marker.offsetTop - parseFloat(style.paddingTop) - parseFloat(style.borderTopWidth);
+            const border = parseFloat(style.borderTopWidth) || 0;
+            const tops = markers.map(marker => marker.offsetTop - border);
             mirror.remove();
-            return top;
+            return tops;
+        }
+
+        function editorOffsetTop(pos) {
+            return measureEditorTops([pos])[0] - (parseFloat(getComputedStyle(editor).paddingTop) || 0);
         }
 
         // Double-clicking a block in the preview puts the editor cursor at the
