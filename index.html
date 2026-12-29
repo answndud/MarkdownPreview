@@ -67,6 +67,8 @@
             --table-alt-bg: white;
             --overlay-bg: rgba(255, 255, 255, 0.8);
             --current-mark: #e0b400;
+            --button-border: #d3d6da;
+            --button-hover: #f2f3f4;
         }
 
         :root[data-theme="dark"] {
@@ -88,6 +90,8 @@
             --table-alt-bg: #161616;
             --overlay-bg: rgba(22, 22, 22, 0.8);
             --current-mark: #c9a227;
+            --button-border: #45494e;
+            --button-hover: #26292c;
         }
 
         html {
@@ -110,9 +114,10 @@
         }
 
         .container {
-            max-width: 1600px;
+            /* Leave space around the panels instead of filling the window. */
+            max-width: 1480px;
             margin: 0 auto;
-            padding: 20px;
+            padding: 28px 40px 24px;
             /* Counteract the 0.9 page zoom so the layout fills the viewport. */
             height: 111.111111vh;
             display: flex;
@@ -151,22 +156,41 @@
             gap: 10px;
         }
 
-        /* Buttons are the browser's plain default buttons: only the padding
-           taken away by the reset above is given back. */
+        /* Buttons: hairline border, regular weight, only as large as needed. */
         .action-btn, .panel-btn, .font-size-btn, .code-copy-btn {
-            padding: revert;
+            min-height: 34px;
+            padding: 0 13px;
+            border: 1px solid var(--button-border);
+            border-radius: 0;
+            background: var(--bg-card);
+            color: var(--text-primary);
+            font: inherit;
+            font-size: 14px;
+            line-height: 1.2;
+            white-space: nowrap;
+            cursor: pointer;
+            transition: background-color 0.12s ease;
         }
 
+        :is(.action-btn, .panel-btn, .font-size-btn, .code-copy-btn):hover { background: var(--button-hover); }
+        :is(.action-btn, .panel-btn, .font-size-btn, .code-copy-btn):disabled { color: var(--text-muted); cursor: default; }
+        :is(.action-btn, .panel-btn, .font-size-btn, .code-copy-btn, .toc-item, .toc-expand):focus-visible {
+            outline: 2px solid var(--text-primary);
+            outline-offset: 1px;
+        }
+
+        .panel-btn { min-height: 30px; padding: 0 11px; font-size: 13px; }
+
         .action-btn {
-            justify-content: center;
             display: flex;
             align-items: center;
+            justify-content: center;
             gap: 5px;
         }
 
-        .action-btn .icon:empty {
-            display: none;
-        }
+        /* Related buttons share their borders. */
+        .button-group { display: flex; }
+        .button-group .action-btn + .action-btn { margin-left: -1px; }
 
         .theme-toggle .theme-icon {
             width: 1.1em;
@@ -198,7 +222,7 @@
             display: flex;
             justify-content: space-between;
             align-items: center;
-            padding: 12px 16px;
+            padding: 12px 16px 12px 32px;
             background: var(--bg-secondary);
             border-bottom: 1px solid var(--border-color);
             flex-shrink: 0;
@@ -238,7 +262,7 @@
         .editor {
             flex: 1;
             width: 100%;
-            padding: 20px;
+            padding: 28px 32px;
             background: var(--bg-editor);
             border: none;
             resize: none;
@@ -257,7 +281,7 @@
         /* Preview */
         .preview {
             flex: 1;
-            padding: 20px;
+            padding: 28px 32px;
             overflow-y: auto;
             min-width: 0;
             overflow-wrap: anywhere;
@@ -479,6 +503,8 @@
             background: var(--table-alt-bg);
         }
 
+        .preview .front-matter { color: var(--text-muted); font-size: 0.85em; }
+
         /* Horizontal Rule */
         .preview hr {
             margin: 24px 0;
@@ -605,20 +631,15 @@
             border: 1px solid var(--border-color);
             padding: 12px 24px;
             border-radius: 0;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 8px 12px;
+            max-width: calc(100vw - 32px);
+            width: max-content;
             font-size: 0.9rem;
             z-index: 9999;
             animation: slideUp 0.3s ease;
-        }
-
-        .toast.toast-top {
-            top: 30px;
-            bottom: auto;
-            animation: slideDown 0.3s ease;
-        }
-
-        @keyframes slideDown {
-            from { opacity: 0; transform: translateX(-50%) translateY(-20px); }
-            to { opacity: 1; transform: translateX(-50%) translateY(0); }
         }
 
         @keyframes slideUp {
@@ -641,6 +662,10 @@
 
         /* Responsive */
         @media (max-width: 900px) {
+            .container { padding: 16px; }
+            .editor, .preview { padding: 20px; }
+            .panel-header { padding-left: 20px; }
+
             .editor-container {
                 grid-template-columns: 1fr;
                 grid-template-rows: 1fr 1fr;
@@ -658,8 +683,9 @@
             .header-actions {
                 width: 100%;
                 flex-wrap: wrap;
-                justify-content: flex-end;
             }
+
+            .templates-menu { right: auto; left: 0; }
 
             h1 {
                 font-size: 1.2rem;
@@ -753,7 +779,6 @@
             flex-direction: column;
             gap: 6px;
         }
-        #preview-settings-toggle { justify-content: center; }
 
         .preview-scroll-btn { display: none; }
         #preview-panel.fullscreen .preview-scroll-btn {
@@ -762,8 +787,10 @@
         }
 
         .fullscreen-only { display: none; }
-        #preview-panel.fullscreen .fullscreen-only { display: flex; }
-        #preview-toc-toggle { justify-content: center; }
+        #preview-panel.fullscreen .fullscreen-only { display: block; }
+        /* The dock already has a frame, so its buttons go without one. */
+        #preview-panel.fullscreen .panel-btn { border-color: transparent; }
+        #preview-panel.fullscreen .panel-btn[aria-expanded="true"] { background: var(--button-hover); }
         #preview-toc {
             width: 100%;
             min-height: 0;
@@ -778,13 +805,24 @@
         }
         #preview-toc .toc-row + .toc-row { margin-top: 2px; }
         #preview-toc .toc-row[hidden] { display: none; }
-        /* Table of contents entries are plain default buttons; the expand
-           button and the spacer share a width so titles line up. */
+        /* The expand button and the spacer share a width so titles line up. */
         #preview-toc .toc-expand, #preview-toc .toc-spacer {
             flex: 0 0 2em;
             width: 2em;
         }
-        #preview-toc .toc-expand, #preview-toc .toc-item { padding: revert; }
+        #preview-toc .toc-expand, #preview-toc .toc-item {
+            min-height: 28px;
+            padding: 4px 6px;
+            border: 0;
+            background: none;
+            color: var(--text-muted);
+            font: inherit;
+            font-size: 13px;
+            line-height: 1.4;
+            cursor: pointer;
+        }
+        #preview-toc .toc-expand { padding: 4px 0; }
+        #preview-toc :is(.toc-expand, .toc-item):hover { background: var(--button-hover); color: var(--text-primary); }
         #preview-toc .toc-item {
             display: block;
             flex: 1;
@@ -792,7 +830,7 @@
             text-align: left;
             overflow-wrap: anywhere;
         }
-        #preview-toc .toc-item[aria-current="location"] { font-weight: bold; }
+        #preview-toc .toc-item[aria-current="location"] { color: var(--text-primary); font-weight: 600; }
 
         .fullscreen-document-name { display: none; }
         #preview-panel.fullscreen .fullscreen-document-name {
@@ -837,8 +875,6 @@
             gap: 5px;
             margin-right: 4px;
             padding: 4px 5px 4px 8px;
-            background: var(--bg-secondary);
-            border: 1px solid var(--border-color);
             border-radius: 0;
         }
 
@@ -850,6 +886,10 @@
             display: flex;
             align-items: center;
             justify-content: center;
+            width: 28px;
+            min-height: 28px;
+            padding: 0;
+            border-color: transparent;
         }
 
         .font-size-value {
@@ -863,11 +903,9 @@
 
         .reading-control-label {
             min-width: 28px;
-            padding-right: 5px;
-            border-right: 1px solid var(--border-color);
-            color: var(--text-primary);
-            font-size: 0.75rem;
-            font-weight: 600;
+            color: var(--text-muted);
+            font-size: 0.8rem;
+            font-weight: 400;
             text-align: center;
         }
 
@@ -918,10 +956,11 @@
                 <h1>MARKDOWN PREVIEW</h1>
             </div>
             <div class="header-actions">
+                <button class="action-btn" id="open-file" type="button">파일 열기</button>
+                <input type="file" id="file-input" accept=".md,.markdown,.mdown,.mkdn,.txt,text/markdown,text/plain" hidden>
                 <div class="templates-dropdown">
                     <button class="action-btn" id="templates-btn" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="templates-menu">
-                        <span class="icon"></span>
-                        <span>예시 템플릿</span>
+                        예시 템플릿
                     </button>
                     <div class="templates-menu" id="templates-menu" role="menu" aria-label="예시 템플릿">
                         <div class="template-item" role="menuitem" tabindex="-1" data-template="readme">README 템플릿</div>
@@ -931,23 +970,15 @@
                         <div class="template-item" role="menuitem" tabindex="-1" data-template="all">전체 문법 예제</div>
                     </div>
                 </div>
+                <div class="button-group" role="group" aria-label="내보내기">
+                    <button class="action-btn" id="copy-md" type="button">MD 복사</button>
+                    <button class="action-btn" id="download-md" type="button">MD 저장</button>
+                    <button class="action-btn" id="download-html" type="button">HTML 저장</button>
+                    <button class="action-btn" id="download-pdf" type="button" title="화면에 보이는 미리보기를 PDF로 저장">PDF 저장</button>
+                </div>
                 <button class="action-btn theme-toggle" id="theme-toggle" type="button" aria-pressed="false" title="다크 모드로 전환">
                     <span class="icon theme-icon" aria-hidden="true">☾</span>
                     <span class="theme-label">다크 모드</span>
-                </button>
-                <button class="action-btn" id="copy-md">
-                    <span class="icon"></span>
-                    <span>MD 복사</span>
-                </button>
-                <button class="action-btn" id="download-html">
-                    <span class="icon"></span>
-                    <span>HTML 저장</span>
-                </button>
-                <button class="action-btn" id="download-md">
-                    <span>MD 저장</span>
-                </button>
-                <button class="action-btn" id="download-pdf" title="화면에 보이는 미리보기를 PDF로 저장">
-                    <span>PDF 저장</span>
                 </button>
             </div>
         </header>
@@ -1037,7 +1068,7 @@
         <div class="drop-overlay-content">
             <span class="drop-overlay-icon"></span>
             <div class="drop-overlay-title">Markdown 파일을 놓으면 바로 열립니다</div>
-            <div class="drop-overlay-description">.md, .markdown 파일을 읽어 에디터와 미리보기에 즉시 반영합니다.</div>
+            <div class="drop-overlay-description">.md, .markdown, .txt 파일을 읽어 에디터와 미리보기에 즉시 반영합니다.</div>
         </div>
     </div>
 
@@ -1053,6 +1084,7 @@
             try { localStorage.removeItem(key); } catch (e) { /* ignore */ }
         }
 
+        // <markdown-core> No DOM access; tests/check.mjs runs this block on its own.
         function escapeHtml(text) {
             return String(text).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
         }
@@ -1063,31 +1095,6 @@
             const tag = token.type === 'blockMath' ? 'div' : 'span';
             const cls = token.type === 'blockMath' ? ' class="math-block"' : '';
             return `<${tag}${cls} data-math="${escapeHtml(token.text)}" data-display="${token.displayMode}">${escapeHtml(token.raw.trim())}</${tag}>`;
-        }
-
-        function renderMathPlaceholders(root) {
-            if (typeof katex === 'undefined') return;
-            root.querySelectorAll('[data-math]').forEach(el => {
-                let rendered;
-                try {
-                    rendered = katex.renderToString(el.dataset.math, {
-                        displayMode: el.dataset.display === 'true',
-                        throwOnError: false,
-                        trust: false
-                    });
-                } catch (e) {
-                    return; // keep the TeX source as text
-                }
-                if (el.classList.contains('math-block')) {
-                    el.innerHTML = rendered;
-                    el.removeAttribute('data-math');
-                    el.removeAttribute('data-display');
-                } else {
-                    const template = document.createElement('template');
-                    template.innerHTML = rendered;
-                    el.replaceWith(template.content);
-                }
-            });
         }
 
         // Tokenize math before Markdown can consume LaTeX backslashes or underscores.
@@ -1119,6 +1126,157 @@
             }
         ];
 
+        // YAML front matter at the very start of a document becomes a small table,
+        // as on GitHub, instead of a rule followed by a huge heading.
+        const FRONT_MATTER = /^---[ \t]*\n([^\s:#\-][^:\n]*:(?:[ \t][^\n]*)?\n(?:[\s\S]*?\n)??)(?:---|\.\.\.)[ \t]*(?:\n|$)/;
+        let expectedFrontMatter = null;
+
+        function readFrontMatter(text) {
+            const rows = [];
+            text.split('\n').forEach(line => {
+                const pair = /^([^\s:#\-][^:]*):(?:\s+(.*))?$/.exec(line);
+                if (pair) rows.push([pair[1].trim(), (pair[2] || '').trim().replace(/^(["'])(.*)\1$/, '$2')]);
+                else if (line.trim() && rows.length) {
+                    const last = rows[rows.length - 1];
+                    last[1] = [last[1], line.trim().replace(/^-\s+/, '')].filter(Boolean).join(', ');
+                }
+            });
+            return rows;
+        }
+
+        const frontMatterExtension = {
+            name: 'frontMatter',
+            level: 'block',
+            tokenizer(src) {
+                // Only the first call of a parse sees the start of the document.
+                const expected = expectedFrontMatter;
+                expectedFrontMatter = null;
+                if (!expected || !src.startsWith(expected)) return;
+                return { type: 'frontMatter', raw: expected, text: FRONT_MATTER.exec(expected)[1] };
+            },
+            renderer(token) {
+                const rows = readFrontMatter(token.text)
+                    .map(([key, value]) => `<tr><th scope="row">${escapeHtml(key)}</th><td>${escapeHtml(value)}</td></tr>`);
+                return `<table class="front-matter"><tbody>${rows.join('')}</tbody></table>\n`;
+            }
+        };
+
+        let renderedTokens = null;
+
+        function configureMarked(marked, headingId, footnote) {
+            marked.use({ gfm: true, breaks: true, extensions: [frontMatterExtension, ...mathExtensions] });
+            if (headingId) marked.use(headingId.gfmHeadingId());
+            if (footnote) marked.use(footnote());
+            // Keep the top-level tokens of the last parse: their `raw` text says
+            // which part of the editor text each rendered block came from.
+            marked.use({ hooks: { processAllTokens(tokens) { renderedTokens = tokens; return tokens; } } });
+        }
+
+        function parseMarkdown(marked, markdown) {
+            expectedFrontMatter = FRONT_MATTER.exec(markdown)?.[0] ?? null;
+            renderedTokens = null;
+            const html = marked.parse(markdown);
+            return { html, tokens: renderedTokens };
+        }
+
+        // Another tab may have saved a different document since this tab last
+        // read or wrote it (`known`). Overwriting it would lose that text.
+        function isSaveConflict(stored, known, current) {
+            return stored !== null && stored !== known && stored !== current;
+        }
+
+        // Adds ** or * around the selection, or removes it when it is already there.
+        function toggleMarkAt(value, start, end, mark) {
+            while (start < end && /\s/.test(value[start])) start++;
+            while (end > start && /\s/.test(value[end - 1])) end--;
+            const size = mark.length;
+            const has = stars => (size === 2 ? stars >= 2 : stars % 2 === 1);
+            const selected = value.slice(start, end);
+            const lead = /^\**/.exec(selected)[0].length;
+            const trail = /\**$/.exec(selected)[0].length;
+            if (selected.length > lead + trail && has(Math.min(lead, trail))) {
+                const text = selected.slice(size, -size);
+                return { from: start, to: end, text, selectionStart: start, selectionEnd: start + text.length };
+            }
+            const before = /\**$/.exec(value.slice(0, start))[0].length;
+            const after = /^\**/.exec(value.slice(end))[0].length;
+            if (has(Math.min(before, after))) {
+                return { from: start - size, to: end + size, text: selected, selectionStart: start - size, selectionEnd: end - size };
+            }
+            return { from: start, to: end, text: mark + selected + mark, selectionStart: start + size, selectionEnd: end + size };
+        }
+
+        // Indent (or outdent) every line touched by [start, end).
+        // Returns the replaced range, its new text and the new selection.
+        function indentLines(value, start, end, outdent) {
+            const INDENT = '    ';
+            const from = value.lastIndexOf('\n', start - 1) + 1;
+            // A selection ending right after a newline does not include the next line.
+            const lastPos = end > start && value[end - 1] === '\n' ? end - 1 : end;
+            let to = value.indexOf('\n', lastPos);
+            if (to === -1) to = value.length;
+            const lines = value.slice(from, to).split('\n');
+            const lineStarts = [];
+            const changes = [];
+            let pos = from;
+            const newLines = lines.map(line => {
+                lineStarts.push(pos);
+                pos += line.length + 1;
+                if (outdent) {
+                    const removed = line.startsWith('\t') ? 1 : line.match(/^ {0,4}/)[0].length;
+                    changes.push(-removed);
+                    return line.slice(removed);
+                }
+                const add = start === end || line.length ? INDENT.length : 0;
+                changes.push(add);
+                return add ? INDENT + line : line;
+            });
+            const map = (p, keepLineStart) => {
+                if (p > to) return p + changes.reduce((a, b) => a + b, 0);
+                let i = lineStarts.length - 1;
+                while (i > 0 && lineStarts[i] > p) i--;
+                let shift = 0;
+                for (let j = 0; j < i; j++) shift += changes[j];
+                const col = p - lineStarts[i];
+                if (changes[i] < 0) return lineStarts[i] + shift + Math.max(0, col + changes[i]);
+                if (keepLineStart && col === 0) return lineStarts[i] + shift;
+                return p + shift + changes[i];
+            };
+            return {
+                from,
+                to,
+                text: newLines.join('\n'),
+                selectionStart: map(start, start !== end),
+                selectionEnd: map(end, false)
+            };
+        }
+        // </markdown-core>
+
+        function renderMathPlaceholders(root) {
+            if (typeof katex === 'undefined') return;
+            root.querySelectorAll('[data-math]').forEach(el => {
+                let rendered;
+                try {
+                    rendered = katex.renderToString(el.dataset.math, {
+                        displayMode: el.dataset.display === 'true',
+                        throwOnError: false,
+                        trust: false
+                    });
+                } catch (e) {
+                    return; // keep the TeX source as text
+                }
+                if (el.classList.contains('math-block')) {
+                    el.innerHTML = rendered;
+                    el.removeAttribute('data-math');
+                    el.removeAttribute('data-display');
+                } else {
+                    const template = document.createElement('template');
+                    template.innerHTML = rendered;
+                    el.replaceWith(template.content);
+                }
+            });
+        }
+
         // Libraries come from CDNs; keep the editor usable if any of them failed.
         const hasMarked = typeof marked !== 'undefined';
         const hasPurify = typeof DOMPurify !== 'undefined' && DOMPurify.isSupported;
@@ -1131,20 +1289,10 @@
             typeof markedFootnote === 'undefined' && 'marked-footnote'
         ].filter(Boolean);
 
-        let renderedTokens = null;
-
-        // Configure Marked.js for GFM (v12 API)
         if (hasMarked) {
-            marked.use({
-                gfm: true,
-                breaks: true,
-                extensions: mathExtensions
-            });
-            if (typeof markedGfmHeadingId !== 'undefined') marked.use(markedGfmHeadingId.gfmHeadingId());
-            if (typeof markedFootnote !== 'undefined') marked.use(markedFootnote());
-            // Keep the top-level tokens of the last parse: their `raw` text says
-            // which part of the editor text each rendered block came from.
-            marked.use({ hooks: { processAllTokens(tokens) { renderedTokens = tokens; return tokens; } } });
+            configureMarked(marked,
+                typeof markedGfmHeadingId === 'undefined' ? null : markedGfmHeadingId,
+                typeof markedFootnote === 'undefined' ? null : markedFootnote);
         }
 
         // Rendered Markdown is untrusted (it can contain raw HTML and is restored
@@ -1169,15 +1317,15 @@
         const html = document.documentElement;
         const editor = document.getElementById('editor');
         const documentName = document.getElementById('document-name');
+        let currentName = '';
         function setDocumentName(name) {
+            currentName = name || '';
             const label = name || '제목 없는 문서';
             documentName.textContent = label;
             documentName.title = label;
             const fullscreenDocumentName = document.getElementById('fullscreen-document-name');
             fullscreenDocumentName.textContent = label;
             fullscreenDocumentName.title = label;
-            if (name) storageSet('markdown-filename', name);
-            else storageRemove('markdown-filename');
         }
         const preview = document.getElementById('preview');
         const toc = document.getElementById('preview-toc');
@@ -1581,10 +1729,99 @@
             });
             root.querySelectorAll('[class=""]').forEach(el => el.removeAttribute('class'));
         }
+
+        // Runs a layout change and puts the text that was at the top of the
+        // preview back at the top.
+        function keepReadingPlace(change) {
+            const top = preview.getBoundingClientRect().top;
+            let block = null;
+            let rect = null;
+            if (preview.scrollTop > 1) {
+                for (const el of preview.querySelectorAll(':scope > *, li')) {
+                    const candidate = el.getBoundingClientRect();
+                    if (candidate.bottom <= top + 1) continue;
+                    if (block && candidate.top > top) break;
+                    block = el;
+                    rect = candidate;
+                }
+            }
+            const inside = rect && rect.top < top ? (top - rect.top) / rect.height : 0;
+            const gap = rect && rect.top >= top ? rect.top - top : 0;
+            change();
+            if (block) {
+                const next = block.getBoundingClientRect();
+                const previewRect = preview.getBoundingClientRect();
+                const scale = previewRect.width / preview.offsetWidth || 1;
+                preview.scrollTop += (next.top + inside * next.height - gap - previewRect.top) / scale;
+            }
+            updateCurrentTocItem();
+        }
         const dropOverlay = document.getElementById('drop-overlay');
 
         let previewTimer = null;
         let saveFailed = false;
+
+        // What this tab last read from or wrote to storage. All tabs share one
+        // document, so anything else found there was written by another tab.
+        let knownContent = storageGet('markdown-content');
+        let conflicted = false;
+
+        function saveDocument() {
+            if (conflicted) return;
+            const content = editor.value;
+            if (isSaveConflict(storageGet('markdown-content'), knownContent, content)) {
+                startConflict();
+                return;
+            }
+            // The name goes first: other tabs read both when the content changes.
+            if (currentName) storageSet('markdown-filename', currentName);
+            else storageRemove('markdown-filename');
+            if (storageSet('markdown-content', content)) {
+                knownContent = content;
+                saveFailed = false;
+            } else if (!saveFailed) {
+                // Report a failure once instead of on every keystroke.
+                saveFailed = true;
+                showToast('자동 저장에 실패했습니다 (저장 공간 부족 또는 차단됨)');
+            }
+        }
+
+        function startConflict() {
+            if (conflicted) return;
+            showToast('다른 탭에서 저장된 글이 바뀌어 자동 저장을 멈췄습니다. 어느 글을 남길까요?', {
+                sticky: true,
+                actions: [
+                    ['이 탭의 글', () => {
+                        endConflict();
+                        saveDocument();
+                    }],
+                    ['다른 탭의 글', () => {
+                        endConflict();
+                        replaceDocument(knownContent ?? '', storageGet('markdown-filename'), '다른 탭의 글을 불러왔습니다');
+                    }]
+                ]
+            });
+            conflicted = true;
+        }
+
+        function endConflict() {
+            conflicted = false;
+            knownContent = storageGet('markdown-content');
+            hideToast();
+        }
+
+        window.addEventListener('storage', event => {
+            if (event.key !== 'markdown-content' || event.newValue === null) return;
+            if (event.newValue === editor.value) {
+                if (conflicted) endConflict();
+                knownContent = event.newValue;
+            } else {
+                startConflict();
+            }
+        });
+        window.addEventListener('beforeunload', event => {
+            if (conflicted) event.preventDefault();
+        });
 
         function renderPreviewHtml(markdown) {
             if (!hasMarked || !hasPurify) {
@@ -1597,15 +1834,13 @@
                 preview.replaceChildren(message, source);
                 return null;
             }
-            renderedTokens = null;
-            preview.innerHTML = DOMPurify.sanitize(marked.parse(markdown), PURIFY_CONFIG);
+            const parsed = parseMarkdown(marked, markdown);
+            preview.innerHTML = DOMPurify.sanitize(parsed.html, PURIFY_CONFIG);
             renderMathPlaceholders(preview);
-            const tokens = renderedTokens;
-            renderedTokens = null;
-            return tokens;
+            return parsed.tokens;
         }
 
-        function updatePreview() {
+        function updatePreview({ save = true } = {}) {
             clearTimeout(previewTimer);
             previewTimer = null;
             const markdown = editor.value;
@@ -1680,19 +1915,13 @@
                 pre.appendChild(btn);
             });
 
-            // Save to localStorage; report a failure once instead of on every keystroke.
-            if (storageSet('markdown-content', markdown)) {
-                saveFailed = false;
-            } else if (!saveFailed) {
-                saveFailed = true;
-                showToast('자동 저장에 실패했습니다 (저장 공간 부족 또는 차단됨)');
-            }
+            if (save) saveDocument();
         }
 
         // Rendering (Marked + KaTeX + Highlight.js) and saving are debounced while typing.
         function schedulePreview() {
             clearTimeout(previewTimer);
-            previewTimer = setTimeout(updatePreview, 120);
+            previewTimer = setTimeout(() => updatePreview(), 120);
         }
         editor.addEventListener('input', schedulePreview);
         // Flush a pending save when the page is hidden or closed.
@@ -1723,7 +1952,11 @@
             }
         }
 
-        function replaceDocument(text) {
+        // Replaces everything at once and offers the previous text back.
+        function replaceDocument(text, name, message) {
+            const previous = editor.value.trim() && editor.value !== text
+                ? { text: editor.value, name: currentName } : null;
+            setDocumentName(name);
             const fullscreen = document.getElementById('preview-panel').classList.contains('fullscreen');
             const previousFocus = document.activeElement;
             replaceRange(0, editor.value.length, text);
@@ -1733,11 +1966,19 @@
                 editor.blur();
                 previousFocus?.focus?.({ preventScroll: true });
             }
+            editor.setSelectionRange(0, 0);
+            resetEditorAndPreviewScroll();
+            updateCurrentTocItem();
+            showToast(message, {
+                actions: previous
+                    ? [['이전 글로 되돌리기', () => replaceDocument(previous.text, previous.name, '이전 글로 되돌렸습니다')]]
+                    : []
+            });
         }
 
         // Drag & drop Markdown import
         let dragDepth = 0;
-        const markdownFilePattern = /\.(md|markdown|mdown|mkdn)$/i;
+        const markdownFilePattern = /\.(md|markdown|mdown|mkdn|txt)$/i;
 
         function isFileDrag(e) {
             return e.dataTransfer && Array.from(e.dataTransfer.types).includes('Files');
@@ -1759,24 +2000,26 @@
 
         function readMarkdownFile(file) {
             if (!isMarkdownFile(file)) {
-                showToast('Markdown 파일(.md, .markdown)만 열 수 있습니다');
+                showToast('Markdown 파일(.md, .markdown)이나 텍스트 파일(.txt)만 열 수 있습니다');
                 return;
             }
 
             const reader = new FileReader();
             reader.onload = () => {
-                replaceDocument(reader.result);
-                setDocumentName(file.name);
-                editor.setSelectionRange(0, 0);
-                resetEditorAndPreviewScroll();
-                updateCurrentTocItem();
-                showToast(`${file.name} 파일을 불러왔습니다`, { top: true });
+                replaceDocument(reader.result, file.name, `${file.name} 파일을 열었습니다`);
             };
             reader.onerror = () => {
                 showToast('파일을 읽는 중 오류가 발생했습니다');
             };
             reader.readAsText(file);
         }
+
+        const fileInput = document.getElementById('file-input');
+        document.getElementById('open-file').addEventListener('click', () => fileInput.click());
+        fileInput.addEventListener('change', () => {
+            if (fileInput.files.length) readMarkdownFile(fileInput.files[0]);
+            fileInput.value = '';
+        });
 
         ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
             document.addEventListener(eventName, (e) => {
@@ -1820,11 +2063,11 @@
         });
 
         // Load saved content (an empty saved document is restored as empty)
-        const savedContent = storageGet('markdown-content');
+        const savedContent = knownContent;
         if (savedContent !== null) {
             setDocumentName(storageGet('markdown-filename'));
             editor.value = savedContent;
-            updatePreview();
+            updatePreview({ save: false });
         }
 
         // Templates
@@ -2125,9 +2368,7 @@ print(greeting("World"))
 
         function applyTemplate(item) {
             setTemplatesMenu(false);
-            replaceDocument(templates[item.dataset.template]);
-            setDocumentName('');
-            showToast('템플릿이 적용되었습니다');
+            replaceDocument(templates[item.dataset.template], '', '템플릿을 적용했습니다');
         }
 
         templateItems.forEach((item, index) => {
@@ -2197,8 +2438,8 @@ print(greeting("World"))
         });
 
         function exportFilename(extension) {
-            const name = storageGet('markdown-filename') || 'document';
-            const base = name.replace(/\.(?:md|markdown|mdown|mkdn)$/i, '') || 'document';
+            const name = currentName || 'document';
+            const base = name.replace(/\.(?:md|markdown|mdown|mkdn|txt)$/i, '') || 'document';
             return `${base}.${extension}`;
         }
 
@@ -2453,8 +2694,7 @@ print(greeting("World"))
 
         // Clear
         document.getElementById('clear-btn').addEventListener('click', () => {
-            replaceDocument('');
-            setDocumentName('');
+            replaceDocument('', '', '글을 지웠습니다');
             editor.focus();
         });
 
@@ -2479,17 +2719,20 @@ print(greeting("World"))
         }
 
         function exitFullscreen(panel) {
-            closeToc();
-            settings.hidden = true;
-            settingsToggle.setAttribute('aria-expanded', 'false');
-            panel.classList.remove('fullscreen');
-            const btn = panel.querySelector('[id^="fullscreen-"]');
-            if (btn) { btn.textContent = '전체화면'; btn.title = '전체화면'; }
-            document.getElementById('preview').style.fontSize = '';
-            document.getElementById('preview').style.removeProperty('--preview-reading-width');
-            document.getElementById('preview-panel').style.removeProperty('--preview-reading-width');
-            document.getElementById('preview').style.removeProperty('--preview-line-height');
-            resetEditorAndPreviewScroll();
+            const btn = document.getElementById('fullscreen-preview');
+            keepReadingPlace(() => {
+                closeToc();
+                settings.hidden = true;
+                settingsToggle.setAttribute('aria-expanded', 'false');
+                panel.classList.remove('fullscreen');
+                btn.textContent = '전체화면';
+                btn.title = '전체화면';
+                preview.style.fontSize = '';
+                preview.style.removeProperty('--preview-line-height');
+                panel.style.removeProperty('--preview-reading-width');
+            });
+            pendingScrollPositions.delete(preview);
+            syncScroll(preview, editor);
         }
 
         document.getElementById('fullscreen-preview').addEventListener('click', () => {
@@ -2497,15 +2740,16 @@ print(greeting("World"))
             const btn = document.getElementById('fullscreen-preview');
             if (panel.classList.contains('fullscreen')) {
                 exitFullscreen(panel);
-            } else {
+                return;
+            }
+            keepReadingPlace(() => {
                 panel.classList.add('fullscreen');
                 btn.textContent = '전체화면 닫기';
                 btn.title = '전체화면 닫기';
                 applyPreviewFontSize(previewFontSize);
                 applyPreviewWidth(previewWidth);
                 applyPreviewLineHeight(previewLineHeight);
-                resetEditorAndPreviewScroll();
-            }
+            });
         });
 
         // ESC to exit fullscreen
@@ -2543,10 +2787,10 @@ print(greeting("World"))
         }
 
         document.getElementById('preview-font-up').addEventListener('click', () => {
-            applyPreviewFontSize(previewFontSize + FONT_STEP);
+            keepReadingPlace(() => applyPreviewFontSize(previewFontSize + FONT_STEP));
         });
         document.getElementById('preview-font-down').addEventListener('click', () => {
-            applyPreviewFontSize(previewFontSize - FONT_STEP);
+            keepReadingPlace(() => applyPreviewFontSize(previewFontSize - FONT_STEP));
         });
 
         // Reading width controls
@@ -2567,10 +2811,10 @@ print(greeting("World"))
         }
 
         document.getElementById('preview-width-up').addEventListener('click', () => {
-            applyPreviewWidth(previewWidth + WIDTH_STEP);
+            keepReadingPlace(() => applyPreviewWidth(previewWidth + WIDTH_STEP));
         });
         document.getElementById('preview-width-down').addEventListener('click', () => {
-            applyPreviewWidth(previewWidth - WIDTH_STEP);
+            keepReadingPlace(() => applyPreviewWidth(previewWidth - WIDTH_STEP));
         });
 
         // Reading line-height controls
@@ -2591,30 +2835,46 @@ print(greeting("World"))
         }
 
         document.getElementById('preview-line-height-up').addEventListener('click', () => {
-            applyPreviewLineHeight(previewLineHeight + LINE_HEIGHT_STEP);
+            keepReadingPlace(() => applyPreviewLineHeight(previewLineHeight + LINE_HEIGHT_STEP));
         });
         document.getElementById('preview-line-height-down').addEventListener('click', () => {
-            applyPreviewLineHeight(previewLineHeight - LINE_HEIGHT_STEP);
+            keepReadingPlace(() => applyPreviewLineHeight(previewLineHeight - LINE_HEIGHT_STEP));
         });
 
-        // Toast notification
+        // Toast notification. A sticky one stays until it is answered, and no
+        // other message covers it.
         let toastTimer = null;
-        function showToast(message, { top = false } = {}) {
-            const existing = document.querySelector('.toast');
-            if (existing) existing.remove();
+        function hideToast() {
             clearTimeout(toastTimer);
-
+            document.querySelector('.toast')?.remove();
+            document.getElementById('toast-live').textContent = '';
+        }
+        function showToast(message, { actions = [], sticky = false } = {}) {
+            if (conflicted) return;
+            hideToast();
             const toast = document.createElement('div');
             toast.className = 'toast';
-            toast.setAttribute('aria-hidden', 'true'); // announced via #toast-live
-            if (top) toast.classList.add('toast-top');
-            toast.textContent = message;
+            const text = document.createElement('span');
+            text.textContent = message;
+            text.setAttribute('aria-hidden', 'true'); // announced via #toast-live
+            toast.append(text, ...actions.map(([label, run]) => {
+                const button = document.createElement('button');
+                button.type = 'button';
+                button.className = 'action-btn';
+                button.textContent = label;
+                button.addEventListener('click', run);
+                return button;
+            }));
             document.body.appendChild(toast);
             document.getElementById('toast-live').textContent = message;
-            toastTimer = setTimeout(() => {
-                toast.remove();
-                document.getElementById('toast-live').textContent = '';
-            }, 2000);
+            if (!sticky) toastTimer = setTimeout(hideToast, actions.length ? 8000 : 2000);
+        }
+
+        function toggleMark(mark) {
+            const edit = toggleMarkAt(editor.value, editor.selectionStart, editor.selectionEnd, mark);
+            replaceRange(edit.from, edit.to, edit.text);
+            editor.setSelectionRange(edit.selectionStart, edit.selectionEnd);
+            updatePreview();
         }
 
         // Markdown wrap helper
@@ -2630,51 +2890,6 @@ print(greeting("World"))
                 editor.setSelectionRange(start + before.length, start + before.length);
             }
             updatePreview();
-        }
-
-        // Indent (or outdent) every line touched by [start, end).
-        // Returns the replaced range, its new text and the new selection.
-        function indentLines(value, start, end, outdent) {
-            const INDENT = '    ';
-            const from = value.lastIndexOf('\n', start - 1) + 1;
-            // A selection ending right after a newline does not include the next line.
-            const lastPos = end > start && value[end - 1] === '\n' ? end - 1 : end;
-            let to = value.indexOf('\n', lastPos);
-            if (to === -1) to = value.length;
-            const lines = value.slice(from, to).split('\n');
-            const lineStarts = [];
-            const changes = [];
-            let pos = from;
-            const newLines = lines.map(line => {
-                lineStarts.push(pos);
-                pos += line.length + 1;
-                if (outdent) {
-                    const removed = line.startsWith('\t') ? 1 : line.match(/^ {0,4}/)[0].length;
-                    changes.push(-removed);
-                    return line.slice(removed);
-                }
-                const add = start === end || line.length ? INDENT.length : 0;
-                changes.push(add);
-                return add ? INDENT + line : line;
-            });
-            const map = (p, keepLineStart) => {
-                if (p > to) return p + changes.reduce((a, b) => a + b, 0);
-                let i = lineStarts.length - 1;
-                while (i > 0 && lineStarts[i] > p) i--;
-                let shift = 0;
-                for (let j = 0; j < i; j++) shift += changes[j];
-                const col = p - lineStarts[i];
-                if (changes[i] < 0) return lineStarts[i] + shift + Math.max(0, col + changes[i]);
-                if (keepLineStart && col === 0) return lineStarts[i] + shift;
-                return p + shift + changes[i];
-            };
-            return {
-                from,
-                to,
-                text: newLines.join('\n'),
-                selectionStart: map(start, start !== end),
-                selectionEnd: map(end, false)
-            };
         }
 
         // Esc then Tab leaves the editor, so Tab indentation is not a keyboard trap.
@@ -2714,8 +2929,8 @@ print(greeting("World"))
                 return;
             }
 
-            if (mod && e.key === 'b') { e.preventDefault(); wrapSelection('**', '**'); }
-            if (mod && e.key === 'i') { e.preventDefault(); wrapSelection('*', '*'); }
+            if (mod && e.key === 'b') { e.preventDefault(); toggleMark('**'); }
+            if (mod && e.key === 'i') { e.preventDefault(); toggleMark('*'); }
             if (mod && e.key === 'k') { e.preventDefault(); wrapSelection('[', '](url)'); }
         });
 
@@ -2723,7 +2938,7 @@ print(greeting("World"))
         // Initial preview
         if (savedContent === null) {
             editor.value = templates.all;
-            updatePreview();
+            updatePreview({ save: false });
         }
 
         if (missingLibraries.length) {

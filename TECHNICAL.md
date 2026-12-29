@@ -482,6 +482,8 @@ function storageSet(key, value) {
 
 저장에 실패하면 토스트로 한 번 알리고, 다음에 저장이 성공할 때까지 반복해서 알리지 않습니다.
 
+모든 탭이 문서 하나를 공유하므로, 저장하기 전에 저장소의 글이 이 탭이 마지막으로 읽거나 쓴 글(`knownContent`)과 같은지 확인합니다. 다르면 다른 탭이 바꾼 것이므로 자동 저장을 멈추고, 이 탭의 글과 다른 탭의 글 중 무엇을 남길지 묻습니다. `storage` 이벤트로 다른 탭의 저장도 바로 알아차립니다.
+
 ### 복원
 
 페이지 로드 시 저장된 내용 복원. 빈 문자열도 "저장된 빈 문서"이므로 `null`과 구분합니다:
@@ -576,13 +578,13 @@ Desktop (가로 분할)          Mobile (세로 분할)
 
 ### 전체화면 모드
 
-미리보기 패널만 전체화면(가운데 정렬 읽기 모드)으로 전환할 수 있습니다. 전체화면에서는 목차와 글자 크기·폭·행간 설정이 나타납니다.
+미리보기 패널만 전체화면(가운데 정렬 읽기 모드)으로 전환할 수 있습니다. 전체화면에서는 목차와 글자 크기·폭·행간 설정이 나타납니다. 전체화면을 드나들거나 글자 크기·폭·행간을 바꿀 때는 `keepReadingPlace()`가 읽던 문단을 화면 맨 위에 그대로 둡니다.
 
 ```javascript
 document.getElementById('fullscreen-preview').addEventListener('click', () => {
     const panel = document.getElementById('preview-panel');
     if (panel.classList.contains('fullscreen')) exitFullscreen(panel);
-    else panel.classList.add('fullscreen');
+    else keepReadingPlace(() => panel.classList.add('fullscreen'));
 });
 
 // ESC 키로 종료
@@ -643,25 +645,11 @@ document.addEventListener('click', () => setTemplatesMenu(false));
 
 ```javascript
 let toastTimer = null;
-function showToast(message, { top = false } = {}) {
-    // 기존 토스트와 타이머 제거
-    document.querySelector('.toast')?.remove();
-    clearTimeout(toastTimer);
-
-    // 새 토스트 생성 (화면용). 스크린 리더에는 #toast-live(aria-live)로 알림
-    const toast = document.createElement('div');
-    toast.className = 'toast';
-    toast.setAttribute('aria-hidden', 'true');
-    if (top) toast.classList.add('toast-top');
-    toast.textContent = message;
-    document.body.appendChild(toast);
-    document.getElementById('toast-live').textContent = message;
-
-    // 2초 후 제거
-    toastTimer = setTimeout(() => {
-        toast.remove();
-        document.getElementById('toast-live').textContent = '';
-    }, 2000);
+function showToast(message, { actions = [], sticky = false } = {}) {
+    if (conflicted) return;   // 답을 기다리는 알림은 덮지 않음
+    hideToast();              // 기존 토스트와 타이머 제거
+    // ... 문구와 actions 버튼을 담은 .toast를 만들고 #toast-live(aria-live)로도 알림
+    if (!sticky) toastTimer = setTimeout(hideToast, actions.length ? 8000 : 2000);
 }
 ```
 
@@ -762,3 +750,9 @@ marked.parse(markdown, { async: true })
 ---
 
 *작성일: 2026년 1월*
+
+---
+
+## 테스트
+
+`node tests/check.mjs`는 `index.html`의 `<markdown-core>` 블록과 CDN 라이브러리를 불러와 무결성 해시, 렌더링, 굵게/기울임 전환, 들여쓰기, 탭 충돌 판단을 확인합니다. 라이브러리를 내려받으므로 인터넷 연결이 필요합니다.
