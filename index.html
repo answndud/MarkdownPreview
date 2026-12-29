@@ -788,9 +788,17 @@
 
         .fullscreen-only { display: none; }
         #preview-panel.fullscreen .fullscreen-only { display: block; }
-        /* The dock already has a frame, so its buttons go without one. */
-        #preview-panel.fullscreen .panel-btn { border-color: transparent; }
-        #preview-panel.fullscreen .panel-btn[aria-expanded="true"] { background: var(--button-hover); }
+        /* Each dock button gets its own frame and fill; the arrows stay plain. */
+        #preview-panel.fullscreen .panel-btn {
+            border-color: var(--border-color);
+            background: var(--button-hover);
+        }
+        #preview-panel.fullscreen .panel-btn:hover,
+        #preview-panel.fullscreen .panel-btn[aria-expanded="true"] { background: var(--button-border); }
+        #preview-panel.fullscreen .preview-scroll-btn:not(:hover) {
+            border-color: transparent;
+            background: none;
+        }
         #preview-toc {
             width: 100%;
             min-height: 0;
