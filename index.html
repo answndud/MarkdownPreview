@@ -3,7 +3,10 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>마크다운 미리보기</title>
+    <title>Markdown Preview - 마크다운 미리보기</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;600&family=Noto+Sans+KR:wght@300;400;500;600&display=swap" rel="stylesheet">
     <!-- Highlight.js for code syntax -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github.min.css" id="hljs-theme-light" integrity="sha384-eFTL69TLRZTkNfYZOLM+G04821K1qZao/4QLJbet1pP4tcF+fdXq/9CdqAbWRl/L" crossorigin="anonymous">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css" id="hljs-theme-dark" integrity="sha384-wH75j6z1lH97ZOpMOInqhgKzFkAInZPPSPlZpYKYTOqsaizPvhQZmAtLcPKXpLyH" crossorigin="anonymous" disabled>
@@ -33,58 +36,236 @@
             document.getElementById('hljs-theme-dark').disabled = theme !== 'dark';
         })();
     </script>
-    <style id="document-style">
-        /* Document: this sheet is also copied into saved HTML files. */
+    <style>
+        .math-block {
+            margin: 1em 0;
+            overflow-x: auto;
+            overflow-y: hidden;
+        }
+
+        .math-block .katex-display {
+            margin: 0.5em 0;
+        }
+
+        /* Browser-like colors; buttons stay plain browser defaults. */
         :root {
             color-scheme: light;
-            --font: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
-            --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "D2Coding", "Apple SD Gothic Neo", "Malgun Gothic", monospace;
-            --page: #f4f5f6;
-            --surface: #ffffff;
-            --line: #dde0e3;
-            --line-strong: #8a9098;
-            --text-primary: #202327;
-            --text-secondary: #202327;
-            --text-muted: #5c636b;
-            --primary-hover: #3a3f45;
-            --danger: #b42318;
-            --border-color: var(--line);
-            --bg-secondary: var(--page);
-            --code-bg: var(--page);
-            --blockquote-border: var(--line-strong);
-            --link-color: #0b57d0;
-            --table-border: #c5cacf;
-            --table-alt-bg: transparent;
+            --bg-primary: white;
+            --bg-secondary: white;
+            --bg-card: white;
+            --bg-editor: white;
+            --accent-primary: #555;
+            --accent-secondary: #333;
+            --text-primary: black;
+            --text-secondary: black;
+            --text-muted: #555;
+            --border-color: #888;
+            --code-bg: #f3f3f3;
+            --blockquote-border: #888;
+            --link-color: #0000ee;
+            --table-border: #888;
+            --table-alt-bg: white;
+            --overlay-bg: rgba(255, 255, 255, 0.8);
             --current-mark: #e0b400;
         }
 
         :root[data-theme="dark"] {
             color-scheme: dark;
-            --page: #17191b;
-            --surface: #1f2224;
-            --line: #383d42;
-            --line-strong: #7d848c;
-            --text-primary: #e8eaec;
-            --text-secondary: #e8eaec;
-            --text-muted: #a3aab1;
-            --primary-hover: #c9cdd1;
-            --danger: #ff8a7a;
+            --bg-primary: #161616;
+            --bg-secondary: #161616;
+            --bg-card: #161616;
+            --bg-editor: #161616;
+            --accent-primary: #bbb;
+            --accent-secondary: #eee;
+            --text-primary: #eee;
+            --text-secondary: #eee;
+            --text-muted: #bbb;
+            --border-color: #888;
+            --code-bg: #262626;
+            --blockquote-border: #888;
             --link-color: #9bbcff;
-            --table-border: #4a5056;
+            --table-border: #888;
+            --table-alt-bg: #161616;
+            --overlay-bg: rgba(22, 22, 22, 0.8);
             --current-mark: #c9a227;
         }
 
-        .preview, .preview * { box-sizing: border-box; margin: 0; padding: 0; }
+        html {
+            zoom: 0.9;
+        }
 
-        .preview {
-            min-width: 0;
-            background: var(--surface);
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Noto Sans KR', sans-serif;
+            background: var(--bg-primary);
             color: var(--text-primary);
-            font-family: var(--font);
-            font-size: 16px;
-            line-height: 1.8;
+            min-height: 100vh;
+            overflow-x: hidden;
+            transition: background 0.3s ease, color 0.3s ease;
+        }
+
+        .container {
+            max-width: 1600px;
+            margin: 0 auto;
+            padding: 20px;
+            /* Counteract the 0.9 page zoom so the layout fills the viewport. */
+            height: 111.111111vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Header */
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px 0;
+            margin-bottom: 15px;
+            flex-shrink: 0;
+        }
+
+        .header-left {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+        }
+
+        h1 {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 1.5rem;
+            font-weight: 400;
+            color: var(--text-primary);
+        }
+
+        .header-left h1 {
+            font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        }
+
+        .header-actions {
+            display: flex;
+            gap: 10px;
+        }
+
+        /* Buttons are the browser's plain default buttons: only the padding
+           taken away by the reset above is given back. */
+        .action-btn, .panel-btn, .font-size-btn, .code-copy-btn {
+            padding: revert;
+        }
+
+        .action-btn {
+            justify-content: center;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .action-btn .icon:empty {
+            display: none;
+        }
+
+        .theme-toggle .theme-icon {
+            width: 1.1em;
+            text-align: center;
+            font-size: 1.05rem;
+            line-height: 1;
+        }
+
+/* Editor Layout */
+        .editor-container {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            flex: 1;
+            min-height: 0;
+        }
+
+        .panel {
+            display: flex;
+            flex-direction: column;
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 0;
+            overflow: hidden;
+            transition: background-color 0.3s ease, border-color 0.3s ease;
+        }
+
+        .panel-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px 16px;
+            background: var(--bg-secondary);
+            border-bottom: 1px solid var(--border-color);
+            flex-shrink: 0;
+            transition: background-color 0.3s ease, border-color 0.3s ease;
+        }
+
+        .panel-title {
+            font-size: 0.85rem;
+            font-weight: 500;
+            color: var(--text-secondary);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        #editor-panel .panel-header { gap: 12px; }
+        #editor-panel .panel-title { flex: 1; min-width: 0; }
+        #editor-panel .panel-actions { flex-shrink: 0; }
+        .document-name {
+            min-width: 0;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .panel-actions {
+            display: flex;
+            gap: 8px;
+        }
+
+        .editor:focus-visible, .template-item:focus-visible {
+            outline: auto;
+            outline-offset: 2px;
+        }
+
+        /* Editor */
+        .editor {
+            flex: 1;
+            width: 100%;
+            padding: 20px;
+            background: var(--bg-editor);
+            border: none;
+            resize: none;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.9rem;
+            line-height: 1.7;
+            color: var(--text-primary);
+            outline: none;
+            transition: background-color 0.3s ease, color 0.3s ease;
+        }
+
+        .editor::placeholder {
+            color: var(--text-muted);
+        }
+
+        /* Preview */
+        .preview {
+            flex: 1;
+            padding: 20px;
+            overflow-y: auto;
+            min-width: 0;
             overflow-wrap: anywhere;
-            word-break: normal;
+            background: var(--bg-card);
+            font-size: 1rem;
+            font-weight: 400;
+            line-height: 1.87;
+            transition: background-color 0.3s ease, color 0.3s ease;
         }
 
         /* GitHub Flavored Markdown Styles */
@@ -227,9 +408,14 @@
         .preview sup { line-height: 0; }
         .preview :is(h1, h2, h3, h4, h5, h6) { scroll-margin-top: 16px; }
 
+        /* Block holding the editor's cursor. */
+        .preview .editor-current {
+            box-shadow: -10px 0 0 -6px var(--current-mark);
+        }
+
         /* Code */
         .preview code {
-            font-family: var(--font-mono);
+            font-family: 'JetBrains Mono', monospace;
             font-size: 0.85em;
             padding: 0.2em 0.4em;
             background: var(--code-bg);
@@ -310,456 +496,550 @@
             vertical-align: middle;
         }
 
-        .math-block {
-            margin: 1em 0;
-            overflow-x: auto;
-            overflow-y: hidden;
-        }
-
-        .math-block .katex-display {
-            margin: 0.5em 0;
-        }
-
-        .preview .front-matter { color: var(--text-muted); font-size: 0.875em; }
-        .preview .render-error { margin-bottom: 1em; }
-        .preview > :first-child { margin-top: 0; }
-    </style>
-    <style>
-        /* Application: colour is reserved for state, everything else is grey. */
-        * { box-sizing: border-box; margin: 0; padding: 0; }
-        [hidden] { display: none !important; }
-
-        body {
-            background: var(--surface);
-            color: var(--text-primary);
-            font-family: var(--font);
-            font-size: 14px;
-            line-height: 1.5;
-            word-break: keep-all;
-            -webkit-text-size-adjust: 100%;
-        }
-
-        .app {
+        /* Drag & drop markdown import */
+        .drop-overlay {
+            position: fixed;
+            inset: 0;
+            z-index: 5000;
             display: flex;
-            flex-direction: column;
-            height: 100vh;
-            height: 100dvh;
+            align-items: center;
+            justify-content: center;
+            padding: 24px;
+            background: var(--overlay-bg);
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.2s ease;
         }
 
-        :focus-visible { outline: 2px solid var(--text-primary); outline-offset: 2px; }
+        body.drag-over .drop-overlay {
+            opacity: 1;
+        }
+
+        .drop-overlay-content {
+            width: min(520px, 100%);
+            padding: 42px 32px;
+            border: 2px dashed var(--accent-primary);
+            border-radius: 0;
+            background: var(--bg-card);
+            text-align: center;
+        }
+
+        .drop-overlay-icon {
+            display: block;
+            margin-bottom: 14px;
+            font-size: 2.7rem;
+        }
+
+        .drop-overlay-title {
+            margin-bottom: 8px;
+            color: var(--text-primary);
+            font-size: 1.15rem;
+            font-weight: 600;
+        }
+
+        .drop-overlay-description {
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+            line-height: 1.6;
+        }
+
+        /* Sample Templates */
+        .templates-dropdown {
+            position: relative;
+        }
+
+        .templates-menu {
+            position: absolute;
+            top: 100%;
+            right: 0;
+            margin-top: 5px;
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 0;
+            padding: 8px 0;
+            min-width: 180px;
+            display: none;
+            z-index: 100;
+        }
+
+        .templates-menu.show {
+            display: block;
+        }
+
+        .template-item {
+            padding: 10px 16px;
+            cursor: pointer;
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            transition: all 0.2s ease;
+        }
+
+        .template-item:hover {
+            background: var(--code-bg);
+            color: var(--text-primary);
+        }
 
         .visually-hidden {
             position: absolute;
             width: 1px;
             height: 1px;
+            margin: -1px;
             overflow: hidden;
             clip-path: inset(50%);
             white-space: nowrap;
         }
 
-        .btn {
-            min-height: 40px;
-            padding: 7px 16px;
-            border: 1px solid var(--line-strong);
-            border-radius: 0;
-            background: var(--surface);
+        .render-error {
+            margin: 0 0 1em;
             color: var(--text-primary);
-            font: inherit;
-            font-weight: 600;
-            white-space: nowrap;
-            cursor: pointer;
         }
 
-        .btn:hover { background: var(--page); }
-        .btn-primary { border-color: var(--text-primary); background: var(--text-primary); color: var(--surface); }
-        .btn-primary:hover { background: var(--primary-hover); }
+        /* Toast */
+        .toast {
+            position: fixed;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: var(--bg-card);
+            color: var(--text-primary);
+            border: 1px solid var(--border-color);
+            padding: 12px 24px;
+            border-radius: 0;
+            font-size: 0.9rem;
+            z-index: 9999;
+            animation: slideUp 0.3s ease;
+        }
 
-        .btn:disabled { border-color: var(--line); background: var(--page); color: var(--text-muted); cursor: default; }
+        .toast.toast-top {
+            top: 30px;
+            bottom: auto;
+            animation: slideDown 0.3s ease;
+        }
 
-        .btn-text {
-            min-height: 32px;
-            padding: 4px 0;
-            border-color: transparent;
-            background: none;
-            font-weight: 400;
+        @keyframes slideDown {
+            from { opacity: 0; transform: translateX(-50%) translateY(-20px); }
+            to { opacity: 1; transform: translateX(-50%) translateY(0); }
+        }
+
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateX(-50%) translateY(20px); }
+            to { opacity: 1; transform: translateX(-50%) translateY(0); }
+        }
+
+        /* Footer */
+        footer {
+            text-align: center;
+            padding: 1.5rem;
+            color: var(--text-muted);
+            font-size: 0.9rem;
+        }
+
+        footer a {
+            color: var(--link-color);
             text-decoration: underline;
-            text-underline-offset: 3px;
         }
 
-        .btn-text:hover { background: none; }
+        /* Responsive */
+        @media (max-width: 900px) {
+            .editor-container {
+                grid-template-columns: 1fr;
+                grid-template-rows: 1fr 1fr;
+            }
 
-        /* Top bar */
-        .topbar {
+            header {
+                flex-wrap: wrap;
+                gap: 10px;
+            }
+
+            .header-left {
+                width: 100%;
+            }
+
+            .header-actions {
+                width: 100%;
+                flex-wrap: wrap;
+                justify-content: flex-end;
+            }
+
+            h1 {
+                font-size: 1.2rem;
+            }
+        }
+
+        /* Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: var(--bg-secondary);
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: var(--border-color);
+            border-radius: 0;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: var(--text-muted);
+        }
+
+        /* Full screen mode */
+        .panel.fullscreen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            z-index: 1000;
+            border-radius: 0;
+        }
+
+        /* Fullscreen preview - centered reading mode */
+        #preview-panel.fullscreen {
+            /* Keep the reading surface distinct from the surrounding area. */
+            background: #eee;
+            border-top: 0;
             display: flex;
             align-items: center;
-            gap: 8px 24px;
-            min-height: 60px;
-            padding: 9px 20px;
-            border-bottom: 1px solid var(--line);
+            --preview-reading-width: 60%;
+        }
+        :root[data-theme="dark"] #preview-panel.fullscreen { background: #303030; }
+
+        #preview-panel.fullscreen .panel-header {
+            position: absolute;
+            right: 8px;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 158px;
+            max-height: calc(100% - 16px);
+            overflow-y: auto;
+            padding: 8px;
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 0;
+            box-shadow: none;
+            z-index: 1;
+        }
+        #preview-panel.fullscreen .panel-header.toc-open {
+            width: min(286px, calc(100% - 16px));
         }
 
-        .document { display: flex; flex: 1; align-items: baseline; gap: 12px; min-width: 0; }
+        #preview-panel.fullscreen .panel-title {
+            display: none;
+        }
 
-        .document-name {
+        #preview-panel.fullscreen .panel-actions {
+            width: 100%;
+            flex-direction: column;
+            align-items: stretch;
+            gap: 6px;
             min-width: 0;
+            max-height: calc(100vh - 34px);
+        }
+        #preview-panel.fullscreen .panel-actions > :not(#preview-toc) {
+            flex-shrink: 0;
+        }
+
+        #preview-panel.fullscreen .font-size-control {
+            gap: 3px;
+            justify-content: space-between;
+            margin-right: 0;
+            padding: 1px 3px 1px 5px;
+        }
+        #preview-settings:not([hidden]) {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+        #preview-settings-toggle { justify-content: center; }
+
+        .preview-scroll-btn { display: none; }
+        #preview-panel.fullscreen .preview-scroll-btn {
+            display: block;
+            align-self: center;
+        }
+
+        .fullscreen-only { display: none; }
+        #preview-panel.fullscreen .fullscreen-only { display: flex; }
+        #preview-toc-toggle { justify-content: center; }
+        #preview-toc {
+            width: 100%;
+            min-height: 0;
+            overflow-y: auto;
+        }
+        #preview-toc[hidden] { display: none; }
+        #preview-toc .toc-row {
+            display: flex;
+            align-items: flex-start;
+            gap: 2px;
+            padding-left: calc((var(--heading-level) - 1) * 2px);
+        }
+        #preview-toc .toc-row + .toc-row { margin-top: 2px; }
+        #preview-toc .toc-row[hidden] { display: none; }
+        /* Table of contents entries are plain default buttons; the expand
+           button and the spacer share a width so titles line up. */
+        #preview-toc .toc-expand, #preview-toc .toc-spacer {
+            flex: 0 0 2em;
+            width: 2em;
+        }
+        #preview-toc .toc-expand, #preview-toc .toc-item { padding: revert; }
+        #preview-toc .toc-item {
+            display: block;
+            flex: 1;
+            min-width: 0;
+            text-align: left;
+            overflow-wrap: anywhere;
+        }
+        #preview-toc .toc-item[aria-current="location"] { font-weight: bold; }
+
+        .fullscreen-document-name { display: none; }
+        #preview-panel.fullscreen .fullscreen-document-name {
+            display: block;
+            flex-shrink: 0;
+            width: var(--preview-reading-width);
+            padding: 12px 16px;
             overflow: hidden;
-            font-size: 16px;
-            font-weight: 700;
             text-overflow: ellipsis;
             white-space: nowrap;
-        }
-
-        .save-state { flex-shrink: 0; color: var(--text-muted); font-size: 13px; }
-        .save-state.is-problem { color: var(--danger); }
-        .actions, .reading-bar { display: flex; flex-shrink: 0; gap: 8px; }
-        .reading-bar { align-items: center; gap: 20px; }
-
-        .menu-anchor { position: relative; }
-
-        .menu-anchor > .btn::after {
-            display: inline-block;
-            width: 6px;
-            height: 6px;
-            margin: 0 1px 3px 8px;
-            border-right: 1.5px solid;
-            border-bottom: 1.5px solid;
-            content: '';
-            transform: rotate(45deg);
-        }
-
-        .menu {
-            position: absolute;
-            top: calc(100% + 4px);
-            right: 0;
-            z-index: 20;
-            min-width: 220px;
-            border: 1px solid var(--line-strong);
-            background: var(--surface);
-        }
-
-        .menu button {
-            display: block;
-            width: 100%;
-            min-height: 44px;
-            padding: 8px 16px;
-            border: 0;
-            background: none;
-            color: inherit;
-            font: inherit;
-            text-align: left;
-            cursor: pointer;
-        }
-
-        .menu button + button { border-top: 1px solid var(--line); }
-        .menu button:hover, .menu button:focus-visible { background: var(--page); }
-        .menu button:focus-visible { outline-offset: -2px; }
-
-        .view-tabs { display: none; }
-
-        /* Writing: both panes share one line between them. */
-        .workspace {
-            display: grid;
-            flex: 1;
-            grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-            min-height: 0;
-        }
-
-        .pane { position: relative; display: flex; min-width: 0; min-height: 0; }
-        #preview-panel { border-left: 1px solid var(--line); }
-
-        .editor {
-            width: 100%;
-            padding: 24px 28px;
-            border: 0;
-            border-radius: 0;
-            outline: 0;
-            background: var(--page);
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-top: 0;
             color: var(--text-primary);
-            font-family: var(--font-mono);
-            font-size: 15px;
-            line-height: 1.7;
-            word-break: normal;
-            resize: none;
+            font-size: 0.85rem;
+            font-weight: 500;
         }
 
-        .editor::placeholder { color: var(--text-muted); opacity: 1; }
-        .pane .preview { flex: 1; padding: 24px 28px; overflow-y: auto; }
-
-        .start {
-            position: absolute;
-            inset: 0;
-            padding: 40px 28px;
-            background: var(--surface);
+        #preview-panel.fullscreen .preview {
+            --preview-line-height: 1.87;
+            width: var(--preview-reading-width);
+            max-width: none;
+            min-height: 0;
+            margin: 0 auto;
+            padding: 28px 48px 48px;
+            background: var(--bg-card);
+            border-left: 1px solid var(--border-color);
+            border-right: 1px solid var(--border-color);
+            overflow-y: auto;
+            box-sizing: border-box;
+            align-self: center;
+            color: var(--text-primary);
+            font-size: 18px;
+            font-weight: 400;
+            line-height: var(--preview-line-height);
         }
 
-        .start h2 { font-size: 24px; line-height: 1.35; letter-spacing: -0.01em; }
-        .start p { max-width: 44ch; margin-top: 8px; color: var(--text-muted); font-size: 16px; }
-        .start .buttons { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 24px; }
-        .start .btn { min-height: 48px; font-size: 16px; }
+        /* Reading controls - hidden by default, shown in fullscreen */
+        .font-size-control {
+            display: none;
+            align-items: center;
+            gap: 5px;
+            margin-right: 4px;
+            padding: 4px 5px 4px 8px;
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            border-radius: 0;
+        }
 
-        /* Status line: counts, or a message that needs attention. */
-        .status {
+        .panel.fullscreen .font-size-control {
+            display: flex;
+        }
+
+        .font-size-btn {
             display: flex;
             align-items: center;
-            gap: 4px 24px;
-            min-height: 44px;
-            padding: 5px 20px;
-            border-top: 1px solid var(--line);
-            color: var(--text-muted);
-            font-size: 13px;
+            justify-content: center;
         }
 
-        .status .counts, .notice { flex: 1; }
-        .status .btn-text { font-size: 13px; }
-        .status a { color: inherit; text-underline-offset: 3px; }
-        .status label { display: flex; align-items: center; gap: 8px; }
+        .font-size-value {
+            font-size: 0.78rem;
+            color: var(--text-secondary);
+            font-family: 'JetBrains Mono', monospace;
+            min-width: 36px;
+            padding: 4px 3px;
+            text-align: center;
+        }
 
-        .status select {
-            min-height: 32px;
-            padding: 3px 6px;
-            border: 1px solid var(--line);
-            border-radius: 0;
-            background: var(--surface);
+        .reading-control-label {
+            min-width: 28px;
+            padding-right: 5px;
+            border-right: 1px solid var(--border-color);
             color: var(--text-primary);
-            font: inherit;
+            font-size: 0.75rem;
+            font-weight: 600;
+            text-align: center;
         }
 
-        .notice { display: flex; flex-wrap: wrap; align-items: center; gap: 0 20px; color: var(--text-primary); font-size: 14px; }
-        .notice .btn-text { font-size: 14px; font-weight: 600; }
-        .notice.is-problem [data-text] { color: var(--danger); }
-        .has-notice .counts { display: none; }
-
-        /* Reading: contents on the left, one column of text, controls on top. */
-        .reading .workspace { grid-template-columns: 260px minmax(0, 1fr); }
-        .reading.toc-closed .workspace { grid-template-columns: minmax(0, 1fr); }
-        .reading #editor-panel, .reading .actions, .reading .save-state, .reading .view-tabs { display: none; }
-        .app:not(.reading) :is(.reading-bar, .toc) { display: none; }
-        .reading #preview-panel { border-left: 0; }
-
-        .reading .preview {
-            padding: 32px max(24px, calc((100% - var(--preview-reading-width, 60%)) / 2)) 64px;
-            line-height: var(--preview-line-height, 1.87);
-        }
-
-        .stepper { display: flex; align-items: center; gap: 2px; }
-        .stepper span:first-child { margin-right: 6px; color: var(--text-muted); font-size: 13px; }
-        .stepper output { min-width: 44px; text-align: center; font-variant-numeric: tabular-nums; }
-        .stepper .btn { width: 36px; min-height: 36px; padding: 0; font-size: 16px; }
-
-        .toc { overflow-y: auto; padding: 20px 12px 32px; border-right: 1px solid var(--line); background: var(--page); }
-        .toc-row { display: flex; align-items: flex-start; padding-left: calc((var(--heading-level) - 1) * 10px); }
-        .toc-expand, .toc-spacer { flex: 0 0 24px; }
-
-        .toc button {
-            min-height: 32px;
-            padding: 5px 6px;
-            border: 0;
-            background: none;
-            color: var(--text-muted);
-            font: inherit;
-            text-align: left;
-            cursor: pointer;
-        }
-
-        .toc .toc-expand { padding-inline: 0; text-align: center; }
-        .toc-item { flex: 1; min-width: 0; overflow-wrap: anywhere; }
-        .toc button:hover { color: var(--text-primary); }
-        .toc-item[aria-current="location"] { color: var(--text-primary); font-weight: 700; }
-
-        .drop-hint {
-            position: fixed;
-            inset: 0;
-            z-index: 30;
-            display: none;
-            place-items: center;
-            background: var(--surface);
-            font-size: 24px;
-            font-weight: 700;
-            opacity: 0.94;
-            outline: 2px dashed var(--text-primary);
-            outline-offset: -16px;
-            pointer-events: none;
-        }
-
-        .drag-over .drop-hint { display: grid; }
-
+        /* Code block copy button */
         .code-copy-btn {
             position: absolute;
             top: 8px;
             right: 8px;
-            z-index: 1;
-            min-height: 32px;
-            padding: 3px 10px;
-            border: 1px solid var(--line-strong);
-            border-radius: 0;
-            background: var(--surface);
-            color: var(--text-primary);
-            font: 13px var(--font);
-            cursor: pointer;
             opacity: 0;
+            z-index: 1;
         }
 
-        pre:hover > .code-copy-btn, pre:focus-within > .code-copy-btn { opacity: 1; }
-        @media (hover: none) { .code-copy-btn { opacity: 1; } }
-
-        /* Block holding the editor's cursor. */
-        .preview .editor-current { box-shadow: -8px 0 0 var(--surface), -12px 0 0 var(--current-mark); }
-
-        @media (max-width: 1080px) {
-            .reading .topbar { flex-wrap: wrap; }
-            .reading .document { flex-basis: 100%; }
-            .reading-bar { flex-wrap: wrap; gap: 8px 20px; }
+        .preview pre:hover .code-copy-btn,
+        .preview pre:focus-within .code-copy-btn {
+            opacity: 1;
         }
 
-        /* Phones show one pane at a time. The other keeps its layout, so both stay in step. */
-        @media (max-width: 860px) {
-            .topbar { flex-wrap: wrap; gap: 8px 10px; padding: 10px 16px; }
-            .document { flex-basis: 100%; justify-content: space-between; }
-            .actions { width: 100%; gap: 6px; }
-            .actions > * { flex: 1 1 auto; }
-            .actions .btn { width: 100%; min-height: 44px; padding-inline: 8px; }
-            .menu-anchor:not(:last-child) .menu { right: auto; left: 0; }
+        /* Touch screens have no hover, so keep the button visible there. */
+        @media (hover: none) {
+            .code-copy-btn { opacity: 1; }
+        }
 
-            .view-tabs { display: flex; }
-
-            .view-tabs button {
-                flex: 1;
-                min-height: 44px;
-                border: 0;
-                border-bottom: 1px solid var(--line);
-                background: var(--page);
-                color: var(--text-muted);
-                font: inherit;
-                cursor: pointer;
+        /* Mobile fullscreen fix */
+        @media (max-width: 768px) {
+            #preview-panel.fullscreen .fullscreen-document-name { width: 100%; }
+            #preview-panel.fullscreen .preview,
+            #editor-panel.fullscreen .editor {
+                width: 100%;
+                max-width: none;
+                padding: 28px 22px;
+                margin-top: 0;
             }
 
-            .view-tabs button + button { border-left: 1px solid var(--line); }
-            .view-tabs [aria-pressed="true"] { border-bottom-color: transparent; background: var(--surface); color: var(--text-primary); font-weight: 700; }
+            #preview-panel.fullscreen .panel-actions {
+                gap: 6px;
+            }
 
-            .workspace, .reading .workspace { grid-template-columns: minmax(0, 1fr); }
-            .pane { grid-area: 1 / 1; }
-            #preview-panel { border-left: 0; }
-            .app:not(.reading)[data-view="write"] #preview-panel,
-            .app[data-view="read"] #editor-panel { visibility: hidden; }
-
-            .editor { padding: 20px 16px; background: var(--surface); font-size: 16px; }
-            .pane .preview { padding: 20px 16px; }
-            .reading .preview { padding: 20px 20px 48px; }
-            .start { padding: 28px 16px; }
-            .status { flex-wrap: wrap; padding: 6px 16px; }
-            .status a { display: none; }
-            .status .counts { flex-basis: 100%; }
-            .status label { flex: 1; }
-            .has-notice .status > :not(.notice) { display: none; }
-
-            .reading .document { flex-basis: calc(100% - 140px); }
-            .reading .reading-bar { display: contents; }
-            .reading-bar > :not(#read-close) { order: 1; }
-            .reading #toc-toggle { margin-right: auto; }
-            [aria-label="글자 크기"] > span { display: none; }
-            .stepper output { min-width: 38px; }
-            .width-control { display: none !important; }
-            .toc { position: relative; z-index: 2; grid-area: 1 / 1; border-right: 0; }
-            .toc button { min-height: 44px; }
+            #preview-panel.fullscreen .font-size-value {
+                min-width: 34px;
+            }
         }
     </style>
 </head>
 <body>
-    <div class="app" id="app" data-view="write">
-        <header class="topbar">
-            <h1 class="visually-hidden">마크다운 미리보기</h1>
-            <div class="document">
-                <span class="document-name" id="document-name">제목 없는 문서</span>
-                <span class="save-state" id="save-state"></span>
+    <div class="container">
+        <header>
+            <div class="header-left">
+                <h1>MARKDOWN PREVIEW</h1>
             </div>
-            <div class="actions">
-                <button class="btn" id="open-btn" type="button">열기</button>
-                <div class="menu-anchor">
-                    <button class="btn" id="new-btn" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="new-menu">새로 만들기</button>
-                    <div class="menu" id="new-menu" role="menu" aria-labelledby="new-btn" hidden>
-                        <button type="button" role="menuitem" tabindex="-1" data-template="blank">빈 문서</button>
-                        <button type="button" role="menuitem" tabindex="-1" data-template="readme">README</button>
-                        <button type="button" role="menuitem" tabindex="-1" data-template="blog">블로그 글</button>
-                        <button type="button" role="menuitem" tabindex="-1" data-template="todo">할 일 목록</button>
-                        <button type="button" role="menuitem" tabindex="-1" data-template="table">표 예제</button>
-                        <button type="button" role="menuitem" tabindex="-1" data-template="all">전체 문법 예제</button>
+            <div class="header-actions">
+                <div class="templates-dropdown">
+                    <button class="action-btn" id="templates-btn" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="templates-menu">
+                        <span class="icon"></span>
+                        <span>예시 템플릿</span>
+                    </button>
+                    <div class="templates-menu" id="templates-menu" role="menu" aria-label="예시 템플릿">
+                        <div class="template-item" role="menuitem" tabindex="-1" data-template="readme">README 템플릿</div>
+                        <div class="template-item" role="menuitem" tabindex="-1" data-template="blog">블로그 포스트</div>
+                        <div class="template-item" role="menuitem" tabindex="-1" data-template="todo">할일 목록</div>
+                        <div class="template-item" role="menuitem" tabindex="-1" data-template="table">테이블 예제</div>
+                        <div class="template-item" role="menuitem" tabindex="-1" data-template="all">전체 문법 예제</div>
                     </div>
                 </div>
-                <button class="btn" id="read-btn" type="button">읽기</button>
-                <div class="menu-anchor">
-                    <button class="btn btn-primary" id="export-btn" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="export-menu">내보내기</button>
-                    <div class="menu" id="export-menu" role="menu" aria-labelledby="export-btn" hidden>
-                        <button type="button" role="menuitem" tabindex="-1" id="copy-md">마크다운 복사</button>
-                        <button type="button" role="menuitem" tabindex="-1" id="download-md">마크다운 파일로 저장</button>
-                        <button type="button" role="menuitem" tabindex="-1" id="download-html">HTML 파일로 저장</button>
-                        <button type="button" role="menuitem" tabindex="-1" id="download-pdf">PDF 파일로 저장</button>
-                    </div>
-                </div>
+                <button class="action-btn theme-toggle" id="theme-toggle" type="button" aria-pressed="false" title="다크 모드로 전환">
+                    <span class="icon theme-icon" aria-hidden="true">☾</span>
+                    <span class="theme-label">다크 모드</span>
+                </button>
+                <button class="action-btn" id="copy-md">
+                    <span class="icon"></span>
+                    <span>MD 복사</span>
+                </button>
+                <button class="action-btn" id="download-html">
+                    <span class="icon"></span>
+                    <span>HTML 저장</span>
+                </button>
+                <button class="action-btn" id="download-md">
+                    <span>MD 저장</span>
+                </button>
+                <button class="action-btn" id="download-pdf" title="화면에 보이는 미리보기를 PDF로 저장">
+                    <span>PDF 저장</span>
+                </button>
             </div>
-            <div class="reading-bar">
-                <button class="btn" id="toc-toggle" type="button" aria-controls="toc" aria-expanded="false">목차</button>
-                <div class="stepper" role="group" aria-label="글자 크기">
-                    <span>글자</span>
-                    <button class="btn" id="font-down" type="button" aria-label="글자 줄이기">−</button>
-                    <output id="font-value"></output>
-                    <button class="btn" id="font-up" type="button" aria-label="글자 키우기">+</button>
-                </div>
-                <div class="stepper width-control" role="group" aria-label="본문 폭">
-                    <span>폭</span>
-                    <button class="btn" id="width-down" type="button" aria-label="폭 줄이기">−</button>
-                    <output id="width-value"></output>
-                    <button class="btn" id="width-up" type="button" aria-label="폭 넓히기">+</button>
-                </div>
-                <div class="stepper" role="group" aria-label="행간">
-                    <span>행간</span>
-                    <button class="btn" id="line-down" type="button" aria-label="행간 줄이기">−</button>
-                    <output id="line-value"></output>
-                    <button class="btn" id="line-up" type="button" aria-label="행간 늘리기">+</button>
-                </div>
-                <button class="btn btn-primary" id="read-close" type="button">읽기 끝내기</button>
-            </div>
-            <input type="file" id="file-input" accept=".md,.markdown,.mdown,.mkdn,.txt,text/markdown,text/plain" hidden>
         </header>
 
-        <div class="view-tabs" role="group" aria-label="화면 전환">
-            <button type="button" data-view="write" aria-pressed="true">쓰기</button>
-            <button type="button" data-view="read" aria-pressed="false">보기</button>
-        </div>
+        <div class="editor-container">
+            <!-- Editor Panel -->
+            <div class="panel" id="editor-panel">
+                <div class="panel-header">
+                    <div class="panel-title">
+                        <span class="document-name" id="document-name" title="제목 없는 문서">제목 없는 문서</span>
+                    </div>
+                    <div class="panel-actions">
+                        <button class="panel-btn" id="clear-btn" type="button">지우기</button>
+                    </div>
+                </div>
+                <textarea class="editor" id="editor" aria-label="마크다운 편집기" aria-describedby="editor-help" placeholder="마크다운을 입력하세요...
 
-        <main class="workspace">
-            <nav class="toc" id="toc" aria-label="문서 목차" hidden></nav>
-            <div class="pane" id="editor-panel">
-                <textarea class="editor" id="editor" aria-label="마크다운 편집기" aria-describedby="editor-help" spellcheck="false" placeholder="여기에 마크다운을 쓰세요"></textarea>
+# 제목
+**굵게**, *기울임*, ~~취소선~~
+
+- 목록 1
+- 목록 2
+
+> 인용문
+
+\`코드\` 또는 코드 블록
+
+| 표 | 예제 |
+|---|---|
+| A | B |
+
+- [x] 완료된 할일
+- [ ] 미완료 할일"></textarea>
                 <p class="visually-hidden" id="editor-help">Tab은 들여쓰기, Shift+Tab은 내어쓰기입니다. 편집기에서 나가려면 Esc를 누른 뒤 Tab을 누르세요.</p>
             </div>
-            <div class="pane" id="preview-panel">
-                <div class="preview" id="preview"></div>
-                <section class="start" id="start" hidden>
-                    <h2>쓰면 바로 여기에 보입니다</h2>
-                    <p>왼쪽에 마크다운을 쓰거나, 가지고 있는 파일을 이 화면에 끌어다 놓으세요.</p>
-                    <div class="buttons">
-                        <button class="btn btn-primary" id="start-open" type="button">파일 열기</button>
-                        <button class="btn" id="start-example" type="button">예제로 시작</button>
-                    </div>
-                </section>
-            </div>
-        </main>
 
-        <footer class="status">
-            <span class="counts" id="counts"></span>
-            <div class="notice" id="notice" role="status" hidden></div>
-            <label>줄바꿈
-                <select id="line-breaks">
-                    <option value="always">쓴 대로 나누기</option>
-                    <option value="github">GitHub README처럼 잇기</option>
-                </select>
-            </label>
-            <button class="btn btn-text" id="theme-toggle" type="button"></button>
-            <a href="https://github.com/answndud/MarkdownPreview" target="_blank" rel="noopener noreferrer">GitHub</a>
+            <!-- Preview Panel -->
+            <div class="panel" id="preview-panel">
+                <div class="panel-header">
+                    <div class="panel-title">
+                        <span> Preview</span>
+                    </div>
+                    <div class="panel-actions">
+                        <button class="panel-btn preview-scroll-btn" id="preview-scroll-top" type="button" aria-label="미리보기 맨 위로" title="맨 위로">↑</button>
+                        <button class="panel-btn fullscreen-only" id="preview-toc-toggle" type="button" aria-controls="preview-toc" aria-expanded="false">목차</button>
+                        <nav id="preview-toc" aria-label="문서 목차" hidden>
+                            <div id="preview-toc-list"></div>
+                        </nav>
+                        <button class="panel-btn fullscreen-only" id="preview-settings-toggle" type="button" aria-controls="preview-settings" aria-expanded="false">설정</button>
+                        <div id="preview-settings" hidden>
+                        <div class="font-size-control" id="preview-font-control">
+                            <span class="reading-control-label">글자</span>
+                            <button class="font-size-btn" id="preview-font-down" type="button" aria-label="글자 크기 줄이기">−</button>
+                            <span class="font-size-value" id="preview-font-value">18px</span>
+                            <button class="font-size-btn" id="preview-font-up" type="button" aria-label="글자 크기 키우기">+</button>
+                        </div>
+                        <div class="font-size-control" id="preview-width-control">
+                            <span class="reading-control-label">폭</span>
+                            <button class="font-size-btn" id="preview-width-down" type="button" aria-label="읽기 폭 줄이기">−</button>
+                            <span class="font-size-value" id="preview-width-value">60%</span>
+                            <button class="font-size-btn" id="preview-width-up" type="button" aria-label="읽기 폭 넓히기">+</button>
+                        </div>
+                        <div class="font-size-control" id="preview-line-height-control">
+                            <span class="reading-control-label">행간</span>
+                            <button class="font-size-btn" id="preview-line-height-down" type="button" aria-label="행간 줄이기">−</button>
+                            <span class="font-size-value" id="preview-line-height-value">1.87</span>
+                            <button class="font-size-btn" id="preview-line-height-up" type="button" aria-label="행간 늘리기">+</button>
+                        </div>
+                        </div>
+                        <button class="panel-btn" id="fullscreen-preview" title="전체화면">전체화면</button>
+                        <button class="panel-btn preview-scroll-btn" id="preview-scroll-bottom" type="button" aria-label="미리보기 맨 아래로" title="맨 아래로">↓</button>
+                    </div>
+                </div>
+                <div class="fullscreen-document-name" id="fullscreen-document-name" title="제목 없는 문서">제목 없는 문서</div>
+                <div class="preview" id="preview"></div>
+            </div>
+        </div>
+
+        <footer>
+            <a href="https://github.com/answndud/MarkdownPreview" target="_blank">View on GitHub</a>
         </footer>
     </div>
 
-    <div class="drop-hint" aria-hidden="true">마크다운 파일을 놓으면 열립니다</div>
+    <div class="visually-hidden" id="toast-live" role="status" aria-live="polite"></div>
+
+    <div class="drop-overlay" id="drop-overlay" aria-hidden="true">
+        <div class="drop-overlay-content">
+            <span class="drop-overlay-icon"></span>
+            <div class="drop-overlay-title">Markdown 파일을 놓으면 바로 열립니다</div>
+            <div class="drop-overlay-description">.md, .markdown 파일을 읽어 에디터와 미리보기에 즉시 반영합니다.</div>
+        </div>
+    </div>
 
     <script>
         // localStorage can throw (private mode, blocked storage, quota exceeded).
@@ -773,7 +1053,6 @@
             try { localStorage.removeItem(key); } catch (e) { /* ignore */ }
         }
 
-        // <markdown-core> No DOM access; tests/check.mjs runs this block on its own.
         function escapeHtml(text) {
             return String(text).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
         }
@@ -784,6 +1063,31 @@
             const tag = token.type === 'blockMath' ? 'div' : 'span';
             const cls = token.type === 'blockMath' ? ' class="math-block"' : '';
             return `<${tag}${cls} data-math="${escapeHtml(token.text)}" data-display="${token.displayMode}">${escapeHtml(token.raw.trim())}</${tag}>`;
+        }
+
+        function renderMathPlaceholders(root) {
+            if (typeof katex === 'undefined') return;
+            root.querySelectorAll('[data-math]').forEach(el => {
+                let rendered;
+                try {
+                    rendered = katex.renderToString(el.dataset.math, {
+                        displayMode: el.dataset.display === 'true',
+                        throwOnError: false,
+                        trust: false
+                    });
+                } catch (e) {
+                    return; // keep the TeX source as text
+                }
+                if (el.classList.contains('math-block')) {
+                    el.innerHTML = rendered;
+                    el.removeAttribute('data-math');
+                    el.removeAttribute('data-display');
+                } else {
+                    const template = document.createElement('template');
+                    template.innerHTML = rendered;
+                    el.replaceWith(template.content);
+                }
+            });
         }
 
         // Tokenize math before Markdown can consume LaTeX backslashes or underscores.
@@ -815,158 +1119,6 @@
             }
         ];
 
-        // YAML front matter at the very start of a document becomes a small table,
-        // as on GitHub, instead of a rule followed by a huge heading.
-        const FRONT_MATTER = /^---[ \t]*\n([^\s:#\-][^:\n]*:(?:[ \t][^\n]*)?\n(?:[\s\S]*?\n)??)(?:---|\.\.\.)[ \t]*(?:\n|$)/;
-        let expectedFrontMatter = null;
-
-        function readFrontMatter(text) {
-            const rows = [];
-            text.split('\n').forEach(line => {
-                const pair = /^([^\s:#\-][^:]*):(?:\s+(.*))?$/.exec(line);
-                if (pair) rows.push([pair[1].trim(), (pair[2] || '').trim().replace(/^(["'])(.*)\1$/, '$2')]);
-                else if (line.trim() && rows.length) {
-                    const last = rows[rows.length - 1];
-                    last[1] = [last[1], line.trim().replace(/^-\s+/, '')].filter(Boolean).join(', ');
-                }
-            });
-            return rows;
-        }
-
-        const frontMatterExtension = {
-            name: 'frontMatter',
-            level: 'block',
-            tokenizer(src) {
-                // Only the first call of a parse sees the start of the document.
-                const expected = expectedFrontMatter;
-                expectedFrontMatter = null;
-                if (!expected || !src.startsWith(expected)) return;
-                return { type: 'frontMatter', raw: expected, text: FRONT_MATTER.exec(expected)[1] };
-            },
-            renderer(token) {
-                const rows = readFrontMatter(token.text)
-                    .map(([key, value]) => `<tr><th scope="row">${escapeHtml(key)}</th><td>${escapeHtml(value)}</td></tr>`);
-                return `<table class="front-matter"><tbody>${rows.join('')}</tbody></table>\n`;
-            }
-        };
-
-        let renderedTokens = null;
-
-        function configureMarked(marked, headingId, footnote) {
-            marked.use({ gfm: true, extensions: [frontMatterExtension, ...mathExtensions] });
-            if (headingId) marked.use(headingId.gfmHeadingId());
-            if (footnote) marked.use(footnote());
-            // Keep the top-level tokens of the last parse: their `raw` text says
-            // which part of the editor text each rendered block came from.
-            marked.use({ hooks: { processAllTokens(tokens) { renderedTokens = tokens; return tokens; } } });
-        }
-
-        // `breaks`: keep single line breaks. GitHub joins them in README files.
-        function parseMarkdown(marked, markdown, breaks) {
-            expectedFrontMatter = FRONT_MATTER.exec(markdown)?.[0] ?? null;
-            renderedTokens = null;
-            const html = marked.parse(markdown, { breaks });
-            return { html, tokens: renderedTokens };
-        }
-
-        // Another tab may have saved a different document since this tab last
-        // read or wrote it (`known`). Overwriting it would lose that text.
-        function isSaveConflict(stored, known, current) {
-            return stored !== null && stored !== known && stored !== current;
-        }
-
-        // Adds ** or * around the selection, or removes it when it is already there.
-        function toggleMarkAt(value, start, end, mark) {
-            while (start < end && /\s/.test(value[start])) start++;
-            while (end > start && /\s/.test(value[end - 1])) end--;
-            const size = mark.length;
-            const has = stars => (size === 2 ? stars >= 2 : stars % 2 === 1);
-            const selected = value.slice(start, end);
-            const lead = /^\**/.exec(selected)[0].length;
-            const trail = /\**$/.exec(selected)[0].length;
-            if (selected.length > lead + trail && has(Math.min(lead, trail))) {
-                const text = selected.slice(size, -size);
-                return { from: start, to: end, text, selectionStart: start, selectionEnd: start + text.length };
-            }
-            const before = /\**$/.exec(value.slice(0, start))[0].length;
-            const after = /^\**/.exec(value.slice(end))[0].length;
-            if (has(Math.min(before, after))) {
-                return { from: start - size, to: end + size, text: selected, selectionStart: start - size, selectionEnd: end - size };
-            }
-            return { from: start, to: end, text: mark + selected + mark, selectionStart: start + size, selectionEnd: end + size };
-        }
-
-        // Indent (or outdent) every line touched by [start, end).
-        // Returns the replaced range, its new text and the new selection.
-        function indentLines(value, start, end, outdent) {
-            const INDENT = '    ';
-            const from = value.lastIndexOf('\n', start - 1) + 1;
-            // A selection ending right after a newline does not include the next line.
-            const lastPos = end > start && value[end - 1] === '\n' ? end - 1 : end;
-            let to = value.indexOf('\n', lastPos);
-            if (to === -1) to = value.length;
-            const lines = value.slice(from, to).split('\n');
-            const lineStarts = [];
-            const changes = [];
-            let pos = from;
-            const newLines = lines.map(line => {
-                lineStarts.push(pos);
-                pos += line.length + 1;
-                if (outdent) {
-                    const removed = line.startsWith('\t') ? 1 : line.match(/^ {0,4}/)[0].length;
-                    changes.push(-removed);
-                    return line.slice(removed);
-                }
-                const add = start === end || line.length ? INDENT.length : 0;
-                changes.push(add);
-                return add ? INDENT + line : line;
-            });
-            const map = (p, keepLineStart) => {
-                if (p > to) return p + changes.reduce((a, b) => a + b, 0);
-                let i = lineStarts.length - 1;
-                while (i > 0 && lineStarts[i] > p) i--;
-                let shift = 0;
-                for (let j = 0; j < i; j++) shift += changes[j];
-                const col = p - lineStarts[i];
-                if (changes[i] < 0) return lineStarts[i] + shift + Math.max(0, col + changes[i]);
-                if (keepLineStart && col === 0) return lineStarts[i] + shift;
-                return p + shift + changes[i];
-            };
-            return {
-                from,
-                to,
-                text: newLines.join('\n'),
-                selectionStart: map(start, start !== end),
-                selectionEnd: map(end, false)
-            };
-        }
-        // </markdown-core>
-
-        function renderMathPlaceholders(root) {
-            if (typeof katex === 'undefined') return;
-            root.querySelectorAll('[data-math]').forEach(el => {
-                let rendered;
-                try {
-                    rendered = katex.renderToString(el.dataset.math, {
-                        displayMode: el.dataset.display === 'true',
-                        throwOnError: false,
-                        trust: false
-                    });
-                } catch (e) {
-                    return; // keep the TeX source as text
-                }
-                if (el.classList.contains('math-block')) {
-                    el.innerHTML = rendered;
-                    el.removeAttribute('data-math');
-                    el.removeAttribute('data-display');
-                } else {
-                    const template = document.createElement('template');
-                    template.innerHTML = rendered;
-                    el.replaceWith(template.content);
-                }
-            });
-        }
-
         // Libraries come from CDNs; keep the editor usable if any of them failed.
         const hasMarked = typeof marked !== 'undefined';
         const hasPurify = typeof DOMPurify !== 'undefined' && DOMPurify.isSupported;
@@ -978,6 +1130,22 @@
             typeof markedGfmHeadingId === 'undefined' && 'marked-gfm-heading-id',
             typeof markedFootnote === 'undefined' && 'marked-footnote'
         ].filter(Boolean);
+
+        let renderedTokens = null;
+
+        // Configure Marked.js for GFM (v12 API)
+        if (hasMarked) {
+            marked.use({
+                gfm: true,
+                breaks: true,
+                extensions: mathExtensions
+            });
+            if (typeof markedGfmHeadingId !== 'undefined') marked.use(markedGfmHeadingId.gfmHeadingId());
+            if (typeof markedFootnote !== 'undefined') marked.use(markedFootnote());
+            // Keep the top-level tokens of the last parse: their `raw` text says
+            // which part of the editor text each rendered block came from.
+            marked.use({ hooks: { processAllTokens(tokens) { renderedTokens = tokens; return tokens; } } });
+        }
 
         // Rendered Markdown is untrusted (it can contain raw HTML and is restored
         // from localStorage on reload), so it always goes through DOMPurify.
@@ -997,135 +1165,24 @@
             });
         }
 
-        if (hasMarked) {
-            configureMarked(marked,
-                typeof markedGfmHeadingId === 'undefined' ? null : markedGfmHeadingId,
-                typeof markedFootnote === 'undefined' ? null : markedFootnote);
-        }
-
-        const byId = id => document.getElementById(id);
+        // Editor & Preview
         const html = document.documentElement;
-        const app = byId('app');
-        const editor = byId('editor');
-        const preview = byId('preview');
-        const isTouch = window.matchMedia('(hover: none)');
-        const isNarrow = window.matchMedia('(max-width: 860px)');
-        const isReading = () => app.classList.contains('reading');
-
-        // ============================================
-        // Status line messages
-        // ============================================
-        const notice = byId('notice');
-        let noticeTimer = null;
-
-        // Messages without actions leave by themselves; the others wait for the person.
-        function showNotice(message, { actions = [], problem = false } = {}) {
-            if (conflicted) return; // that decision comes first
-            renderNotice(message, actions, problem);
-            if (!actions.length) noticeTimer = setTimeout(hideNotice, problem ? 8000 : 4000);
-        }
-
-        function renderNotice(message, actions, problem) {
-            clearTimeout(noticeTimer);
-            const text = document.createElement('span');
-            text.dataset.text = '';
-            text.textContent = message;
-            notice.replaceChildren(text, ...actions.map(([label, run]) => {
-                const button = document.createElement('button');
-                button.type = 'button';
-                button.className = 'btn btn-text';
-                button.textContent = label;
-                button.addEventListener('click', run);
-                return button;
-            }));
-            notice.classList.toggle('is-problem', problem);
-            notice.hidden = false;
-            app.classList.add('has-notice');
-        }
-
-        function hideNotice() {
-            clearTimeout(noticeTimer);
-            notice.hidden = true;
-            notice.replaceChildren();
-            app.classList.remove('has-notice');
-        }
-
-        // ============================================
-        // Saving in this browser
-        // ============================================
-        let documentName = '';
-        let knownContent = storageGet('markdown-content');
-        let conflicted = false;
-        let saveFailed = false;
-
-        function setDocumentTitle(name) {
-            documentName = name || '';
-            const label = documentName || '제목 없는 문서';
-            byId('document-name').textContent = label;
-            byId('document-name').title = label;
-            document.title = documentName ? `${documentName} - 마크다운 미리보기` : '마크다운 미리보기';
-        }
-
-        function setSaveState(text, problem = false) {
-            byId('save-state').textContent = text;
-            byId('save-state').classList.toggle('is-problem', problem);
-        }
-
-        function saveDocument() {
-            const content = editor.value;
-            if (conflicted) return;
-            if (isSaveConflict(storageGet('markdown-content'), knownContent, content)) {
-                startConflict();
-                return;
-            }
-            // The name goes first: other tabs read both when the content changes.
-            if (documentName) storageSet('markdown-filename', documentName);
+        const editor = document.getElementById('editor');
+        const documentName = document.getElementById('document-name');
+        function setDocumentName(name) {
+            const label = name || '제목 없는 문서';
+            documentName.textContent = label;
+            documentName.title = label;
+            const fullscreenDocumentName = document.getElementById('fullscreen-document-name');
+            fullscreenDocumentName.textContent = label;
+            fullscreenDocumentName.title = label;
+            if (name) storageSet('markdown-filename', name);
             else storageRemove('markdown-filename');
-            saveFailed = !storageSet('markdown-content', content);
-            if (!saveFailed) knownContent = content;
-            setSaveState(saveFailed ? '저장하지 못함. 파일로 저장하세요' : '이 브라우저에 저장됨', saveFailed);
         }
-
-        function startConflict() {
-            conflicted = true;
-            setSaveState('저장 멈춤', true);
-            renderNotice('다른 탭에서 저장된 글이 바뀌었습니다. 어느 글을 남길까요?', [
-                ['이 탭의 글 남기기', () => {
-                    endConflict();
-                    saveDocument();
-                }],
-                ['다른 탭의 글 불러오기', () => {
-                    endConflict();
-                    replaceDocument(knownContent ?? '', storageGet('markdown-filename') || '', '다른 탭의 글을 불러왔습니다.');
-                }]
-            ], true);
-        }
-
-        function endConflict() {
-            conflicted = false;
-            knownContent = storageGet('markdown-content');
-            hideNotice();
-        }
-
-        window.addEventListener('storage', event => {
-            if (event.key !== 'markdown-content' || event.newValue === null) return;
-            if (event.newValue === editor.value) {
-                if (conflicted) endConflict();
-                knownContent = event.newValue;
-                setSaveState('이 브라우저에 저장됨');
-            } else if (!conflicted) {
-                startConflict();
-            }
-        });
-
-        window.addEventListener('beforeunload', event => {
-            if (conflicted || (saveFailed && editor.value)) event.preventDefault();
-        });
-
-        // ============================================
-        // Contents
-        // ============================================
-        const toc = byId('toc');
+        const preview = document.getElementById('preview');
+        const toc = document.getElementById('preview-toc');
+        const tocList = document.getElementById('preview-toc-list');
+        const tocToggle = document.getElementById('preview-toc-toggle');
         const collapsedTocItems = new Set();
         let tocEntries = [];
 
@@ -1147,10 +1204,16 @@
             });
         }
 
+        function closeToc() {
+            toc.hidden = true;
+            tocToggle.closest('.panel-header').classList.remove('toc-open');
+            tocToggle.setAttribute('aria-expanded', 'false');
+        }
+
         function updateCurrentTocItem() {
             if (toc.hidden) return;
             const headings = Array.from(preview.querySelectorAll('h1, h2, h3, h4, h5, h6'));
-            const buttons = toc.querySelectorAll('.toc-item');
+            const buttons = tocList.querySelectorAll('.toc-item');
             const previewRect = preview.getBoundingClientRect();
             const marker = previewRect.top + previewRect.height / 2;
             let current = -1;
@@ -1175,11 +1238,11 @@
         }
 
         function buildToc() {
-            toc.replaceChildren();
+            tocList.replaceChildren();
             tocEntries = [];
             const headings = Array.from(preview.querySelectorAll('h1, h2, h3, h4, h5, h6'));
             if (!headings.length) {
-                toc.textContent = '제목이 없습니다.';
+                tocList.textContent = '제목이 없습니다.';
                 return;
             }
             const ancestors = [];
@@ -1227,34 +1290,23 @@
                     row.appendChild(spacer);
                 }
                 row.appendChild(button);
-                toc.appendChild(row);
+                tocList.appendChild(row);
                 tocEntries.push(entry);
                 ancestors.push(entry);
             });
             updateTocVisibility();
         }
 
-        function setToc(open) {
-            toc.hidden = !open;
-            app.classList.toggle('toc-closed', !open);
-            byId('toc-toggle').setAttribute('aria-expanded', String(open));
-            if (!open) return;
+        tocToggle.addEventListener('click', () => {
+            if (!toc.hidden) return closeToc();
             buildToc();
+            toc.hidden = false;
+            tocToggle.closest('.panel-header').classList.add('toc-open');
+            tocToggle.setAttribute('aria-expanded', 'true');
             updateCurrentTocItem();
-        }
-
-        byId('toc-toggle').addEventListener('click', () => {
-            if (isNarrow.matches) setToc(toc.hidden); // the list covers the text there
-            else keepReadingPlace(() => setToc(toc.hidden));
-        });
-        toc.addEventListener('click', event => {
-            if (isNarrow.matches && event.target.closest('.toc-item')) setToc(false);
         });
         preview.addEventListener('scroll', updateCurrentTocItem);
 
-        // ============================================
-        // Scroll sync and cursor position
-        // ============================================
         // Keep the editor and the preview showing the same block. Every block
         // that knows its source range is an anchor: where it starts in the editor
         // and where it starts in the preview. The top of the view is placed
@@ -1317,7 +1369,7 @@
             const pending = pendingScrollPositions.get(source);
             pendingScrollPositions.delete(source);
             if (pending !== undefined && Math.abs(source.scrollTop - pending) < 1) return;
-            if (isReading()) return;
+            if (document.getElementById('preview-panel').classList.contains('fullscreen')) return;
 
             const sourceRange = source.scrollHeight - source.clientHeight;
             const targetRange = Math.max(0, target.scrollHeight - target.clientHeight);
@@ -1422,9 +1474,12 @@
         // The block holding the editor's cursor is marked in the preview and
         // scrolled into view when it is off screen.
         let editorCurrentBlock = null;
+        function isPreviewFullscreen() {
+            return document.getElementById('preview-panel').classList.contains('fullscreen');
+        }
         function updateEditorCurrent() {
             let block = null;
-            if (document.activeElement === editor && !isReading()) {
+            if (document.activeElement === editor && !isPreviewFullscreen()) {
                 const caret = editor.selectionDirection === 'backward' ? editor.selectionStart : editor.selectionEnd;
                 block = blockAtSource(caret);
             }
@@ -1506,7 +1561,7 @@
         // Double-clicking a block in the preview puts the editor cursor at the
         // start of its Markdown source.
         preview.addEventListener('dblclick', event => {
-            if (isReading()) return;
+            if (isPreviewFullscreen()) return;
             if (event.target.closest?.('a, button, input, summary')) return;
             const block = event.target.closest?.('[data-src-start]');
             if (!block || !preview.contains(block)) return;
@@ -1526,36 +1581,10 @@
             });
             root.querySelectorAll('[class=""]').forEach(el => el.removeAttribute('class'));
         }
+        const dropOverlay = document.getElementById('drop-overlay');
 
-        // Runs a layout change and puts the text that was at the top of the
-        // preview back at the top.
-        function keepReadingPlace(change) {
-            const top = preview.getBoundingClientRect().top;
-            let block = null;
-            let rect = null;
-            if (preview.scrollTop > 1) {
-                for (const el of preview.querySelectorAll(':scope > *, li')) {
-                    const candidate = el.getBoundingClientRect();
-                    if (candidate.bottom <= top + 1) continue;
-                    if (block && candidate.top > top) break;
-                    block = el;
-                    rect = candidate;
-                }
-            }
-            const inside = rect && rect.top < top ? (top - rect.top) / rect.height : 0;
-            const gap = rect && rect.top >= top ? rect.top - top : 0;
-            change();
-            if (block) {
-                const next = block.getBoundingClientRect();
-                preview.scrollTop += next.top + inside * next.height - gap - preview.getBoundingClientRect().top;
-            }
-            updateCurrentTocItem();
-        }
-
-        // ============================================
-        // Rendering
-        // ============================================
         let previewTimer = null;
+        let saveFailed = false;
 
         function renderPreviewHtml(markdown) {
             if (!hasMarked || !hasPurify) {
@@ -1568,30 +1597,24 @@
                 preview.replaceChildren(message, source);
                 return null;
             }
-            const parsed = parseMarkdown(marked, markdown, byId('line-breaks').value === 'always');
-            preview.innerHTML = DOMPurify.sanitize(parsed.html, PURIFY_CONFIG);
-            updateCounts();
+            renderedTokens = null;
+            preview.innerHTML = DOMPurify.sanitize(marked.parse(markdown), PURIFY_CONFIG);
             renderMathPlaceholders(preview);
-            return parsed.tokens;
+            const tokens = renderedTokens;
+            renderedTokens = null;
+            return tokens;
         }
 
-        function updateCounts() {
-            const length = preview.textContent.replace(/\s/g, '').length;
-            const minutes = Math.round(length / 500);
-            byId('counts').textContent = length
-                ? `공백 빼고 ${length.toLocaleString()}자, 읽는 데 ${minutes < 1 ? '1분 이내' : `약 ${minutes}분`}` : '';
-        }
-
-        function updatePreview({ save = true } = {}) {
+        function updatePreview() {
             clearTimeout(previewTimer);
             previewTimer = null;
             const markdown = editor.value;
             editorCurrentBlock = null;
             const tokens = renderPreviewHtml(markdown);
-            const isEmpty = markdown.trim() === '';
-            byId('start').hidden = !isEmpty;
-            byId('read-btn').disabled = isEmpty;
-            byId('export-btn').disabled = isEmpty;
+            if (!toc.hidden) {
+                buildToc();
+                updateCurrentTocItem();
+            }
 
             preview.querySelectorAll('table').forEach(table => {
                 const wrapper = document.createElement('div');
@@ -1649,7 +1672,7 @@
                         btn.textContent = '복사됨';
                     }, () => {
                         btn.textContent = '복사 실패';
-                        showNotice('클립보드에 복사하지 못했습니다. 코드를 직접 선택해 복사하세요.', { problem: true });
+                        showToast('클립보드에 복사하지 못했습니다');
                     }).finally(() => {
                         setTimeout(() => { btn.textContent = '복사'; }, 1500);
                     });
@@ -1657,11 +1680,13 @@
                 pre.appendChild(btn);
             });
 
-            if (!toc.hidden) {
-                buildToc();
-                updateCurrentTocItem();
+            // Save to localStorage; report a failure once instead of on every keystroke.
+            if (storageSet('markdown-content', markdown)) {
+                saveFailed = false;
+            } else if (!saveFailed) {
+                saveFailed = true;
+                showToast('자동 저장에 실패했습니다 (저장 공간 부족 또는 차단됨)');
             }
-            if (save) saveDocument();
         }
 
         // Rendering (Marked + KaTeX + Highlight.js) and saving are debounced while typing.
@@ -1669,27 +1694,17 @@
             clearTimeout(previewTimer);
             previewTimer = setTimeout(updatePreview, 120);
         }
-        editor.addEventListener('input', () => {
-            if (!conflicted) hideNotice();
-            schedulePreview();
-        });
+        editor.addEventListener('input', schedulePreview);
         // Flush a pending save when the page is hidden or closed.
         window.addEventListener('pagehide', () => { if (previewTimer) updatePreview(); });
         document.addEventListener('visibilitychange', () => {
             if (document.visibilityState === 'hidden' && previewTimer) updatePreview();
         });
 
-        byId('line-breaks').value = storageGet('markdown-breaks') === 'github' ? 'github' : 'always';
-        byId('line-breaks').addEventListener('change', event => {
-            storageSet('markdown-breaks', event.target.value);
-            const scrollTop = preview.scrollTop;
-            updatePreview({ save: false });
-            preview.scrollTop = scrollTop;
-        });
+        function copyText(text) {
+            return Promise.resolve().then(() => navigator.clipboard.writeText(text));
+        }
 
-        // ============================================
-        // Replacing the document
-        // ============================================
         // Replace the whole document as one undoable edit when the browser allows it.
         function replaceRange(from, to, text) {
             text = text.replace(/\r\n?/g, '\n'); // textareas store LF only
@@ -1708,78 +1723,109 @@
             }
         }
 
-        // Replaces everything at once and offers the previous text back.
-        function replaceDocument(text, name, message) {
-            const previous = editor.value.trim() ? { text: editor.value, name: documentName } : null;
-            setDocumentTitle(name);
+        function replaceDocument(text) {
+            const fullscreen = document.getElementById('preview-panel').classList.contains('fullscreen');
+            const previousFocus = document.activeElement;
             replaceRange(0, editor.value.length, text);
-            editor.setSelectionRange(0, 0);
-            if (isTouch.matches || isReading()) editor.blur(); // keep the on-screen keyboard closed
             updatePreview();
-            editor.scrollTop = 0;
-            preview.scrollTop = 0;
-            showNotice(message, {
-                actions: previous
-                    ? [['이전 글로 되돌리기', () => replaceDocument(previous.text, previous.name, '이전 글로 되돌렸습니다.')], ['닫기', hideNotice]]
-                    : []
-            });
+            // Do not leave focus in the editor hidden behind the fullscreen preview.
+            if (fullscreen && previousFocus !== editor) {
+                editor.blur();
+                previousFocus?.focus?.({ preventScroll: true });
+            }
         }
 
-        // ============================================
-        // Opening files
-        // ============================================
-        const fileInput = byId('file-input');
-        const openPicker = () => fileInput.click();
-        byId('open-btn').addEventListener('click', openPicker);
-        byId('start-open').addEventListener('click', openPicker);
-        fileInput.addEventListener('change', () => {
-            const [file] = fileInput.files;
-            if (file) openFile(file);
-            fileInput.value = '';
-        });
-
-        async function openFile(file) {
-            if (!/\.(md|markdown|mdown|mkdn|txt)$/i.test(file.name) && !/^text\/(markdown|plain)$/.test(file.type)) {
-                showNotice('마크다운 파일(.md, .markdown)이나 텍스트 파일(.txt)만 열 수 있습니다.', { problem: true });
-                return;
-            }
-            let text;
-            try {
-                text = await file.text();
-            } catch (error) {
-                showNotice(`${file.name} 파일을 읽지 못했습니다.`, { problem: true });
-                return;
-            }
-            replaceDocument(text, file.name, `${file.name} 파일을 열었습니다.`);
-        }
-
-        const isFileDrag = event => Array.from(event.dataTransfer?.types || []).includes('Files');
+        // Drag & drop Markdown import
         let dragDepth = 0;
-        document.addEventListener('dragenter', event => {
-            if (!isFileDrag(event)) return;
-            event.preventDefault();
-            dragDepth += 1;
+        const markdownFilePattern = /\.(md|markdown|mdown|mkdn)$/i;
+
+        function isFileDrag(e) {
+            return e.dataTransfer && Array.from(e.dataTransfer.types).includes('Files');
+        }
+
+        function isMarkdownFile(file) {
+            return markdownFilePattern.test(file.name) || file.type === 'text/markdown';
+        }
+
+        function showDropOverlay() {
             document.body.classList.add('drag-over');
-        });
-        document.addEventListener('dragover', event => {
-            if (!isFileDrag(event)) return;
-            event.preventDefault();
-            event.dataTransfer.dropEffect = 'copy';
-        });
-        document.addEventListener('dragleave', event => {
-            if (!isFileDrag(event)) return;
-            dragDepth = Math.max(0, dragDepth - 1);
-            if (!dragDepth) document.body.classList.remove('drag-over');
-        });
-        document.addEventListener('drop', event => {
-            if (!isFileDrag(event)) return;
-            event.preventDefault();
-            dragDepth = 0;
+            dropOverlay.setAttribute('aria-hidden', 'false');
+        }
+
+        function hideDropOverlay() {
             document.body.classList.remove('drag-over');
-            const files = event.dataTransfer.files;
-            if (files.length > 1) showNotice('파일은 한 번에 하나만 열 수 있습니다.', { problem: true });
-            else if (files.length) openFile(files[0]);
+            dropOverlay.setAttribute('aria-hidden', 'true');
+        }
+
+        function readMarkdownFile(file) {
+            if (!isMarkdownFile(file)) {
+                showToast('Markdown 파일(.md, .markdown)만 열 수 있습니다');
+                return;
+            }
+
+            const reader = new FileReader();
+            reader.onload = () => {
+                replaceDocument(reader.result);
+                setDocumentName(file.name);
+                editor.setSelectionRange(0, 0);
+                resetEditorAndPreviewScroll();
+                updateCurrentTocItem();
+                showToast(`${file.name} 파일을 불러왔습니다`, { top: true });
+            };
+            reader.onerror = () => {
+                showToast('파일을 읽는 중 오류가 발생했습니다');
+            };
+            reader.readAsText(file);
+        }
+
+        ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+            document.addEventListener(eventName, (e) => {
+                if (!isFileDrag(e)) return;
+                e.preventDefault();
+                e.stopPropagation();
+            });
         });
+
+        document.addEventListener('dragenter', (e) => {
+            if (!isFileDrag(e)) return;
+            dragDepth += 1;
+            showDropOverlay();
+        });
+
+        document.addEventListener('dragover', (e) => {
+            if (!isFileDrag(e)) return;
+            e.dataTransfer.dropEffect = 'copy';
+        });
+
+        document.addEventListener('dragleave', (e) => {
+            if (!isFileDrag(e)) return;
+            dragDepth = Math.max(0, dragDepth - 1);
+            if (dragDepth === 0) hideDropOverlay();
+        });
+
+        document.addEventListener('drop', (e) => {
+            if (!isFileDrag(e)) return;
+            dragDepth = 0;
+            hideDropOverlay();
+
+            const files = e.dataTransfer ? Array.from(e.dataTransfer.files) : [];
+            if (!files.length) return;
+
+            if (files.length > 1) {
+                showToast('한 번에 하나의 Markdown 파일만 열 수 있습니다');
+                return;
+            }
+
+            readMarkdownFile(files[0]);
+        });
+
+        // Load saved content (an empty saved document is restored as empty)
+        const savedContent = storageGet('markdown-content');
+        if (savedContent !== null) {
+            setDocumentName(storageGet('markdown-filename'));
+            editor.value = savedContent;
+            updatePreview();
+        }
 
         // Templates
         const templates = {
@@ -1788,17 +1834,17 @@
 ![Version](https://img.shields.io/badge/version-1.0.0-blue)
 ![License](https://img.shields.io/badge/license-MIT-green)
 
-## 소개
+##  소개
 
 프로젝트에 대한 간단한 설명을 작성하세요.
 
-## 주요 기능
+##  주요 기능
 
 - 기능 1
 - 기능 2
 - 기능 3
 
-## 시작하기
+##  시작하기
 
 ### 설치
 
@@ -1813,11 +1859,11 @@ const myProject = require('my-project');
 myProject.init();
 \`\`\`
 
-## 문서
+##  문서
 
 자세한 내용은 [Wiki](https://github.com)를 참조하세요.
 
-## 기여하기
+##  기여하기
 
 1. Fork
 2. Feature Branch 생성
@@ -1825,7 +1871,7 @@ myProject.init();
 4. Push
 5. Pull Request
 
-## 라이선스
+##  라이선스
 
 MIT License`,
 
@@ -1867,9 +1913,9 @@ def hello():
 
 **태그:** #블로그 #마크다운 #예제`,
 
-            todo: `# 할일 목록
+            todo: `#  할일 목록
 
-## 오늘 할일
+##  오늘 할일
 
 - [x] 아침 운동
 - [x] 이메일 확인
@@ -1877,19 +1923,19 @@ def hello():
 - [ ] 보고서 작성
 - [ ] 코드 리뷰
 
-## 이번 주 목표
+##  이번 주 목표
 
 - [ ] 새 기능 개발 완료
 - [ ] 테스트 코드 작성
 - [ ] 문서 업데이트
 
-## 아이디어
+##  아이디어
 
 1. 첫 번째 아이디어
 2. 두 번째 아이디어
 3. 세 번째 아이디어
 
-## 메모
+##  메모
 
 > 중요한 메모 내용...
 
@@ -2047,106 +2093,112 @@ print(greeting("World"))
 *GitHub Flavored Markdown (GFM) 지원*`
         };
 
-        // ============================================
-        // Menus
-        // ============================================
-        const menus = ['new', 'export'].map(name => ({ button: byId(`${name}-btn`), list: byId(`${name}-menu`) }));
+        // Templates dropdown
+        const templatesBtn = document.getElementById('templates-btn');
+        const templatesMenu = document.getElementById('templates-menu');
 
-        function setMenu(menu, open, { focusItem = false, returnFocus = false } = {}) {
-            menu.list.hidden = !open;
-            menu.button.setAttribute('aria-expanded', String(open));
-            if (open && focusItem) menu.list.querySelector('button:not(:disabled)').focus();
-            if (!open && returnFocus) menu.button.focus();
+        const templateItems = Array.from(templatesMenu.querySelectorAll('.template-item'));
+
+        function setTemplatesMenu(open, { focusItem = false, returnFocus = false } = {}) {
+            templatesMenu.classList.toggle('show', open);
+            templatesBtn.setAttribute('aria-expanded', String(open));
+            if (open && focusItem) templateItems[0].focus();
+            if (!open && returnFocus) templatesBtn.focus();
         }
 
-        menus.forEach(menu => {
-            menu.button.addEventListener('click', event => {
-                const open = menu.list.hidden;
-                menus.forEach(other => setMenu(other, false));
-                // Keyboard activation (detail === 0) moves focus into the menu.
-                setMenu(menu, open, { focusItem: event.detail === 0 });
-            });
-            menu.button.addEventListener('keydown', event => {
-                if (event.key !== 'ArrowDown') return;
-                event.preventDefault();
-                setMenu(menu, true, { focusItem: true });
-            });
-            menu.list.addEventListener('click', event => {
-                if (event.target.closest('button')) setMenu(menu, false, { returnFocus: event.detail === 0 });
-            });
-            menu.list.addEventListener('keydown', event => {
-                const items = Array.from(menu.list.querySelectorAll('button:not(:disabled)'));
-                const index = items.indexOf(document.activeElement);
-                const targets = {
-                    ArrowDown: items[(index + 1) % items.length],
-                    ArrowUp: items[(index - 1 + items.length) % items.length],
-                    Home: items[0],
-                    End: items[items.length - 1]
-                };
-                if (targets[event.key]) {
-                    event.preventDefault();
-                    targets[event.key].focus();
-                } else if (event.key === 'Tab') {
-                    setMenu(menu, false);
+        templatesBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            // Keyboard activation (detail === 0) moves focus into the menu.
+            setTemplatesMenu(!templatesMenu.classList.contains('show'), { focusItem: e.detail === 0 });
+        });
+
+        templatesBtn.addEventListener('keydown', (e) => {
+            if (e.key === 'ArrowDown') {
+                e.preventDefault();
+                setTemplatesMenu(true, { focusItem: true });
+            }
+        });
+
+        document.addEventListener('click', () => {
+            setTemplatesMenu(false);
+        });
+
+        function applyTemplate(item) {
+            setTemplatesMenu(false);
+            replaceDocument(templates[item.dataset.template]);
+            setDocumentName('');
+            showToast('템플릿이 적용되었습니다');
+        }
+
+        templateItems.forEach((item, index) => {
+            item.addEventListener('click', () => applyTemplate(item));
+            item.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    applyTemplate(item);
+                } else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+                    e.preventDefault();
+                    const step = e.key === 'ArrowDown' ? 1 : -1;
+                    templateItems[(index + step + templateItems.length) % templateItems.length].focus();
+                } else if (e.key === 'Home' || e.key === 'End') {
+                    e.preventDefault();
+                    templateItems[e.key === 'Home' ? 0 : templateItems.length - 1].focus();
+                } else if (e.key === 'Escape') {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    setTemplatesMenu(false, { returnFocus: true });
+                } else if (e.key === 'Tab') {
+                    setTemplatesMenu(false);
                 }
             });
         });
 
-        document.addEventListener('click', event => {
-            menus.forEach(menu => {
-                if (!menu.list.hidden && !event.target.closest('.menu-anchor')) setMenu(menu, false);
-            });
-        });
-
-        byId('new-menu').addEventListener('click', event => {
-            const template = event.target.closest('[data-template]')?.dataset.template;
-            if (!template) return;
-            if (template === 'blank') {
-                replaceDocument('', '', '빈 문서를 만들었습니다.');
-                editor.focus();
-            } else {
-                replaceDocument(templates[template], '', '템플릿으로 새 문서를 만들었습니다.');
-            }
-        });
-        byId('start-example').addEventListener('click', () => replaceDocument(templates.all, '', '예제를 넣었습니다. 자유롭게 고쳐 보세요.'));
-
-        // ============================================
         // Theme
-        // ============================================
+        const themeToggle = document.getElementById('theme-toggle');
+        const themeIcon = themeToggle.querySelector('.theme-icon');
+        const themeLabel = themeToggle.querySelector('.theme-label');
         const systemThemeQuery = window.matchMedia('(prefers-color-scheme: dark)');
 
         function applyTheme(theme, persist = true) {
             const isDark = theme === 'dark';
             html.dataset.theme = theme;
             html.style.colorScheme = theme;
-            byId('hljs-theme-light').disabled = isDark;
-            byId('hljs-theme-dark').disabled = !isDark;
-            byId('theme-toggle').textContent = isDark ? '밝은 화면' : '어두운 화면';
-            if (persist) storageSet('markdown-preview-theme', theme);
+            document.getElementById('hljs-theme-light').disabled = isDark;
+            document.getElementById('hljs-theme-dark').disabled = !isDark;
+            themeToggle.setAttribute('aria-pressed', String(isDark));
+            themeToggle.title = isDark ? '라이트 모드로 전환' : '다크 모드로 전환';
+            themeIcon.textContent = isDark ? '☀' : '☾';
+            themeLabel.textContent = isDark ? '라이트 모드' : '다크 모드';
+
+            if (persist) {
+                storageSet('markdown-preview-theme', theme);
+            }
         }
 
         applyTheme(html.dataset.theme || (systemThemeQuery.matches ? 'dark' : 'light'), false);
-        byId('theme-toggle').addEventListener('click', () => applyTheme(html.dataset.theme === 'dark' ? 'light' : 'dark'));
-        systemThemeQuery.addEventListener?.('change', event => {
-            if (!storageGet('markdown-preview-theme')) applyTheme(event.matches ? 'dark' : 'light', false);
+
+        themeToggle.addEventListener('click', () => {
+            applyTheme(html.dataset.theme === 'dark' ? 'light' : 'dark');
         });
 
-        // ============================================
-        // Export
-        // ============================================
-        function copyText(text) {
-            return Promise.resolve().then(() => navigator.clipboard.writeText(text));
-        }
+        systemThemeQuery.addEventListener?.('change', (event) => {
+            if (!storageGet('markdown-preview-theme')) {
+                applyTheme(event.matches ? 'dark' : 'light', false);
+            }
+        });
 
-        byId('copy-md').addEventListener('click', () => {
-            copyText(editor.value).then(
-                () => showNotice('마크다운을 복사했습니다.'),
-                () => showNotice('클립보드에 복사하지 못했습니다. 편집기에서 직접 선택해 복사하세요.', { problem: true })
-            );
+        // Copy Markdown
+        document.getElementById('copy-md').addEventListener('click', () => {
+            copyText(editor.value).then(() => {
+                showToast('Markdown 복사 완료!');
+            }, () => {
+                showToast('클립보드에 복사하지 못했습니다');
+            });
         });
 
         function exportFilename(extension) {
-            const base = documentName.replace(/\.(?:md|markdown|mdown|mkdn|txt)$/i, '') || 'document';
+            const name = storageGet('markdown-filename') || 'document';
+            const base = name.replace(/\.(?:md|markdown|mdown|mkdn)$/i, '') || 'document';
             return `${base}.${extension}`;
         }
 
@@ -2157,82 +2209,63 @@ print(greeting("World"))
             link.download = filename;
             link.click();
             setTimeout(() => URL.revokeObjectURL(url), 1000);
-            showNotice(`${filename} 파일로 저장했습니다.`);
         }
-
-        // Exports use the current text even right after typing.
-        function flushPreview() {
-            if (previewTimer) updatePreview();
-        }
-
-        byId('download-md').addEventListener('click', () => {
-            downloadBlob(new Blob([editor.value], { type: 'text/markdown;charset=utf-8' }), exportFilename('md'));
-        });
 
         // Save a standalone HTML document containing the rendered preview.
-        byId('download-html').addEventListener('click', () => {
-            flushPreview();
-            const exported = document.implementation.createHTMLDocument(exportFilename('html').replace(/\.html$/, ''));
+        document.getElementById('download-html').addEventListener('click', () => {
+            const exported = document.implementation.createHTMLDocument(exportFilename('html'));
             exported.documentElement.lang = 'ko';
             exported.documentElement.dataset.theme = html.dataset.theme;
             const charset = exported.createElement('meta');
-            charset.setAttribute('charset', 'UTF-8');
-            const viewport = exported.createElement('meta');
-            viewport.name = 'viewport';
-            viewport.content = 'width=device-width, initial-scale=1.0';
-            exported.head.prepend(charset, viewport);
+            charset.charset = 'UTF-8';
+            exported.head.prepend(charset);
             document.querySelectorAll('link[rel="stylesheet"]').forEach(link => {
-                if (link.disabled || 'pdfOnly' in link.dataset) return;
+                if (link.disabled) return;
                 const copy = exported.createElement('link');
                 copy.rel = 'stylesheet';
                 copy.href = link.href;
                 exported.head.appendChild(copy);
             });
             const style = exported.createElement('style');
-            style.textContent = byId('document-style').textContent +
-                '\nbody { margin: 0; background: var(--surface); } .preview { max-width: 860px; margin: 0 auto; padding: 40px 24px 64px; }';
+            style.textContent = document.querySelector('style').textContent +
+                '\nhtml { zoom: 1; } body { overflow: auto; } .preview { overflow: visible; }';
             exported.head.appendChild(style);
             const content = preview.cloneNode(true);
             content.removeAttribute('id');
-            content.removeAttribute('style');
             content.querySelectorAll('.code-copy-btn').forEach(button => button.remove());
             stripLiveMarks(content);
             exported.body.appendChild(content);
             downloadBlob(new Blob(['<!DOCTYPE html>\n', exported.documentElement.outerHTML], { type: 'text/html;charset=utf-8' }), exportFilename('html'));
+            showToast('HTML 저장 완료!');
         });
 
-        // The PDF keeps its own typefaces; they are fetched only when a PDF is made.
-        let pdfFonts = null;
-        function loadPdfFonts() {
-            pdfFonts ||= new Promise(resolve => {
-                const link = document.createElement('link');
-                link.rel = 'stylesheet';
-                link.href = 'https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Noto+Sans+KR:wght@400;600&display=swap';
-                link.dataset.pdfOnly = '';
-                link.onload = resolve;
-                link.onerror = resolve; // system fonts are used instead
-                document.head.appendChild(link);
-                setTimeout(resolve, 5000);
-            });
-            return pdfFonts;
-        }
+        // Download Markdown
+        document.getElementById('download-md').addEventListener('click', () => {
+            const blob = new Blob([editor.value], { type: 'text/markdown;charset=utf-8' });
+            downloadBlob(blob, exportFilename('md'));
+            showToast('MD 저장 완료!');
+        });
 
         // Capture the rendered preview and download a PDF directly.
         document.getElementById('download-pdf').addEventListener('click', async () => {
             const button = document.getElementById('download-pdf');
             const filename = exportFilename('pdf');
+            const originalLabel = button.textContent;
             let exportRoot = null;
             let savedContainerDisplay = '';
-            const scrolls = [editor.scrollTop, preview.scrollTop];
-            showNotice('PDF를 만드는 중입니다.');
+            let savedZoom = '';
+            button.textContent = '준비 중...';
             button.disabled = true;
 
             try {
-                if (!window.html2canvas || !window.jspdf?.jsPDF) {
-                    throw new Error('PDF 라이브러리를 불러오지 못했습니다. 네트워크를 확인하고 새로고침하세요.');
+                if (document.fonts && document.fonts.ready) {
+                    await document.fonts.ready;
                 }
 
-                await loadPdfFonts();
+                if (!window.html2canvas || !window.jspdf?.jsPDF) {
+                    throw new Error('PDF 라이브러리를 불러오지 못했습니다');
+                }
+
                 const images = Array.from(preview.querySelectorAll('img'));
                 await Promise.all(images.map((image) => image.complete
                     ? Promise.resolve()
@@ -2241,8 +2274,14 @@ print(greeting("World"))
                         image.addEventListener('error', resolve, { once: true });
                     })));
 
+                // html { zoom:0.9 } changes the CSS pixel size seen by html2canvas.
+                // Override it only while measuring the export and restore the exact
+                // previous inline value afterwards.
+                savedZoom = html.style.zoom;
+                html.style.zoom = '1';
+
                 // --- Hide the real UI so only the export container is rendered ---
-                const containerEl = app;
+                const containerEl = document.querySelector('.container');
                 savedContainerDisplay = containerEl.style.display;
                 containerEl.style.display = 'none';
 
@@ -2318,7 +2357,6 @@ print(greeting("World"))
 
                 // Wait for layout
                 await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
-                await document.fonts?.ready;
 
                 const canvas = await html2canvas(exportRoot, {
                     scale: 2,
@@ -2339,7 +2377,7 @@ print(greeting("World"))
                 const contentWidth = pageWidth - margin * 2;
                 const contentHeight = pageHeight - margin * 2;
                 const pixelsPerPage = canvas.width * contentHeight / contentWidth;
-                // Measure blocks exactly as html2canvas saw them.
+                // Measure blocks while zoom is still 1, exactly as html2canvas saw them.
                 const canvasScale = canvas.width / PDF_WIDTH;
                 const rootTop = exportRoot.getBoundingClientRect().top;
                 const blocks = Array.from(pdfContent.children)
@@ -2356,6 +2394,7 @@ print(greeting("World"))
 
                 // Restore UI only after measuring.
                 containerEl.style.display = savedContainerDisplay;
+                html.style.zoom = savedZoom;
 
                 // Pick page breaks between rendered blocks. This keeps normal
                 // paragraphs, formulas, code blocks, tables, and images intact.
@@ -2398,78 +2437,85 @@ print(greeting("World"))
                 exportRoot = null;
 
                 pdf.save(filename);
-                showNotice(`${filename} 파일로 저장했습니다.`);
+                showToast('PDF 다운로드 완료!');
             } catch (error) {
                 console.error('PDF export failed:', error);
-                showNotice(error.message || 'PDF를 저장하지 못했습니다.', { problem: true });
+                showToast(error.message || 'PDF 저장에 실패했습니다');
             } finally {
                 exportRoot?.remove();
-                app.style.display = savedContainerDisplay;
-                [editor.scrollTop, preview.scrollTop] = scrolls;
+                html.style.zoom = savedZoom;
+                const containerEl = document.querySelector('.container');
+                if (containerEl) containerEl.style.display = savedContainerDisplay || '';
+                button.textContent = originalLabel;
                 button.disabled = false;
             }
         });
 
-        // ============================================
-        // Reading mode and phone panes
-        // ============================================
-        const READING_CONTROLS = [
-            { id: 'font', key: 'preview-font-size', initial: 18, min: 13, max: 28, step: 1, label: value => `${value}px`, apply: value => { preview.style.fontSize = `${value}px`; } },
-            { id: 'width', key: 'preview-reading-width-percent', initial: 60, min: 35, max: 95, step: 5, label: value => `${value}%`, apply: value => { preview.style.setProperty('--preview-reading-width', `${value}%`); } },
-            { id: 'line', key: 'preview-line-height', initial: 1.87, min: 1.4, max: 2.4, step: 0.05, label: value => value.toFixed(2), apply: value => { preview.style.setProperty('--preview-line-height', value); } }
-        ];
-
-        READING_CONTROLS.forEach(control => {
-            const clamp = value => Math.round(Math.min(control.max, Math.max(control.min, value)) * 100) / 100;
-            control.value = clamp(parseFloat(storageGet(control.key)) || control.initial);
-            const output = byId(`${control.id}-value`);
-            output.textContent = control.label(control.value);
-            [['down', -1], ['up', 1]].forEach(([name, direction]) => {
-                byId(`${control.id}-${name}`).addEventListener('click', () => {
-                    control.value = clamp(control.value + direction * control.step);
-                    output.textContent = control.label(control.value);
-                    storageSet(control.key, control.value);
-                    keepReadingPlace(() => control.apply(control.value));
-                });
-            });
+        // Clear
+        document.getElementById('clear-btn').addEventListener('click', () => {
+            replaceDocument('');
+            setDocumentName('');
+            editor.focus();
         });
 
-        function setReading(on) {
-            if (on === isReading()) return;
-            flushPreview();
-            keepReadingPlace(() => {
-                app.classList.toggle('reading', on);
-                if (on) READING_CONTROLS.forEach(control => control.apply(control.value));
-                else preview.removeAttribute('style');
-                setToc(on && !isNarrow.matches && preview.querySelector('h1, h2, h3, h4, h5, h6') !== null);
-            });
-            if (!on) {
-                pendingScrollPositions.delete(preview);
-                syncScroll(preview, editor);
-            }
+        // Fullscreen
+        const settingsToggle = document.getElementById('preview-settings-toggle');
+        const settings = document.getElementById('preview-settings');
+        settingsToggle.addEventListener('click', () => {
+            settings.hidden = !settings.hidden;
+            settingsToggle.setAttribute('aria-expanded', String(!settings.hidden));
+        });
+        document.getElementById('preview-scroll-top').addEventListener('click', () => {
+            preview.scrollTop = 0;
+        });
+        document.getElementById('preview-scroll-bottom').addEventListener('click', () => {
+            preview.scrollTop = preview.scrollHeight;
+        });
+
+        function resetEditorAndPreviewScroll() {
+            editor.scrollTop = 0;
+            preview.scrollTop = 0;
+            window.scrollTo(0, 0);
         }
 
-        byId('read-btn').addEventListener('click', event => {
-            setReading(true);
-            if (event.detail === 0) byId('read-close').focus();
-        });
-        byId('read-close').addEventListener('click', event => {
-            setReading(false);
-            if (event.detail === 0) byId('read-btn').focus();
+        function exitFullscreen(panel) {
+            closeToc();
+            settings.hidden = true;
+            settingsToggle.setAttribute('aria-expanded', 'false');
+            panel.classList.remove('fullscreen');
+            const btn = panel.querySelector('[id^="fullscreen-"]');
+            if (btn) { btn.textContent = '전체화면'; btn.title = '전체화면'; }
+            document.getElementById('preview').style.fontSize = '';
+            document.getElementById('preview').style.removeProperty('--preview-reading-width');
+            document.getElementById('preview-panel').style.removeProperty('--preview-reading-width');
+            document.getElementById('preview').style.removeProperty('--preview-line-height');
+            resetEditorAndPreviewScroll();
+        }
+
+        document.getElementById('fullscreen-preview').addEventListener('click', () => {
+            const panel = document.getElementById('preview-panel');
+            const btn = document.getElementById('fullscreen-preview');
+            if (panel.classList.contains('fullscreen')) {
+                exitFullscreen(panel);
+            } else {
+                panel.classList.add('fullscreen');
+                btn.textContent = '전체화면 닫기';
+                btn.title = '전체화면 닫기';
+                applyPreviewFontSize(previewFontSize);
+                applyPreviewWidth(previewWidth);
+                applyPreviewLineHeight(previewLineHeight);
+                resetEditorAndPreviewScroll();
+            }
         });
 
-        const viewButtons = Array.from(document.querySelectorAll('.view-tabs button'));
-        viewButtons.forEach(button => button.addEventListener('click', () => {
-            flushPreview();
-            app.dataset.view = button.dataset.view;
-            viewButtons.forEach(other => other.setAttribute('aria-pressed', String(other === button)));
-        }));
-
-        document.addEventListener('keydown', event => {
-            if (event.key !== 'Escape') return;
-            const open = menus.find(menu => !menu.list.hidden);
-            if (open) setMenu(open, false, { returnFocus: true });
-            else setReading(false);
+        // ESC to exit fullscreen
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                setTemplatesMenu(false);
+                document.querySelectorAll('.panel.fullscreen').forEach(panel => {
+                    exitFullscreen(panel);
+                });
+            }
         });
 
         // Mouse and touch clicks should not leave the browser's focus ring behind.
@@ -2479,25 +2525,156 @@ print(greeting("World"))
             if (button && document.activeElement === button) button.blur();
         });
 
-        // ============================================
-        // Editing keys
-        // ============================================
-        function applyEdit(edit) {
-            replaceRange(edit.from, edit.to, edit.text);
-            editor.setSelectionRange(edit.selectionStart, edit.selectionEnd);
+        // Font size controls
+        const FONT_MIN = 13;
+        const FONT_MAX = 28;
+        const FONT_STEP = 1;
+
+        let previewFontSize = parseInt(storageGet('preview-font-size')) || 18;
+
+        // Update display values on load
+        document.getElementById('preview-font-value').textContent = previewFontSize + 'px';
+
+        function applyPreviewFontSize(size) {
+            previewFontSize = Math.min(FONT_MAX, Math.max(FONT_MIN, size));
+            document.getElementById('preview').style.fontSize = previewFontSize + 'px';
+            document.getElementById('preview-font-value').textContent = previewFontSize + 'px';
+            storageSet('preview-font-size', previewFontSize);
+        }
+
+        document.getElementById('preview-font-up').addEventListener('click', () => {
+            applyPreviewFontSize(previewFontSize + FONT_STEP);
+        });
+        document.getElementById('preview-font-down').addEventListener('click', () => {
+            applyPreviewFontSize(previewFontSize - FONT_STEP);
+        });
+
+        // Reading width controls
+        const WIDTH_MIN = 35;
+        const WIDTH_MAX = 95;
+        const WIDTH_STEP = 5;
+
+        const DEFAULT_PREVIEW_WIDTH = 60;
+        let previewWidth = parseInt(storageGet('preview-reading-width-percent')) || DEFAULT_PREVIEW_WIDTH;
+
+        document.getElementById('preview-width-value').textContent = previewWidth + '%';
+
+        function applyPreviewWidth(width) {
+            previewWidth = Math.min(WIDTH_MAX, Math.max(WIDTH_MIN, width));
+            document.getElementById('preview-panel').style.setProperty('--preview-reading-width', previewWidth + '%');
+            document.getElementById('preview-width-value').textContent = previewWidth + '%';
+            storageSet('preview-reading-width-percent', previewWidth);
+        }
+
+        document.getElementById('preview-width-up').addEventListener('click', () => {
+            applyPreviewWidth(previewWidth + WIDTH_STEP);
+        });
+        document.getElementById('preview-width-down').addEventListener('click', () => {
+            applyPreviewWidth(previewWidth - WIDTH_STEP);
+        });
+
+        // Reading line-height controls
+        const LINE_HEIGHT_MIN = 1.4;
+        const LINE_HEIGHT_MAX = 2.4;
+        const LINE_HEIGHT_STEP = 0.05;
+
+        let previewLineHeight = parseFloat(storageGet('preview-line-height')) || 1.87;
+
+        document.getElementById('preview-line-height-value').textContent = previewLineHeight.toFixed(2);
+
+        function applyPreviewLineHeight(lineHeight) {
+            previewLineHeight = Math.min(LINE_HEIGHT_MAX, Math.max(LINE_HEIGHT_MIN, lineHeight));
+            previewLineHeight = Math.round(previewLineHeight * 100) / 100;
+            document.getElementById('preview').style.setProperty('--preview-line-height', previewLineHeight);
+            document.getElementById('preview-line-height-value').textContent = previewLineHeight.toFixed(2);
+            storageSet('preview-line-height', previewLineHeight);
+        }
+
+        document.getElementById('preview-line-height-up').addEventListener('click', () => {
+            applyPreviewLineHeight(previewLineHeight + LINE_HEIGHT_STEP);
+        });
+        document.getElementById('preview-line-height-down').addEventListener('click', () => {
+            applyPreviewLineHeight(previewLineHeight - LINE_HEIGHT_STEP);
+        });
+
+        // Toast notification
+        let toastTimer = null;
+        function showToast(message, { top = false } = {}) {
+            const existing = document.querySelector('.toast');
+            if (existing) existing.remove();
+            clearTimeout(toastTimer);
+
+            const toast = document.createElement('div');
+            toast.className = 'toast';
+            toast.setAttribute('aria-hidden', 'true'); // announced via #toast-live
+            if (top) toast.classList.add('toast-top');
+            toast.textContent = message;
+            document.body.appendChild(toast);
+            document.getElementById('toast-live').textContent = message;
+            toastTimer = setTimeout(() => {
+                toast.remove();
+                document.getElementById('toast-live').textContent = '';
+            }, 2000);
+        }
+
+        // Markdown wrap helper
+        function wrapSelection(before, after) {
+            const start = editor.selectionStart;
+            const end = editor.selectionEnd;
+            const selected = editor.value.substring(start, end);
+            const replacement = before + selected + after;
+            replaceRange(start, end, replacement);
+            if (selected) {
+                editor.setSelectionRange(start, start + replacement.length);
+            } else {
+                editor.setSelectionRange(start + before.length, start + before.length);
+            }
             updatePreview();
         }
 
-        function toggleMark(mark) {
-            applyEdit(toggleMarkAt(editor.value, editor.selectionStart, editor.selectionEnd, mark));
-        }
-
-        // Leaves the address selected, ready to be typed over.
-        function insertLink() {
-            const { selectionStart: from, selectionEnd: to } = editor;
-            const label = editor.value.slice(from, to);
-            const address = from + label.length + 3;
-            applyEdit({ from, to, text: `[${label}](url)`, selectionStart: label ? address : from + 1, selectionEnd: label ? address + 3 : from + 1 });
+        // Indent (or outdent) every line touched by [start, end).
+        // Returns the replaced range, its new text and the new selection.
+        function indentLines(value, start, end, outdent) {
+            const INDENT = '    ';
+            const from = value.lastIndexOf('\n', start - 1) + 1;
+            // A selection ending right after a newline does not include the next line.
+            const lastPos = end > start && value[end - 1] === '\n' ? end - 1 : end;
+            let to = value.indexOf('\n', lastPos);
+            if (to === -1) to = value.length;
+            const lines = value.slice(from, to).split('\n');
+            const lineStarts = [];
+            const changes = [];
+            let pos = from;
+            const newLines = lines.map(line => {
+                lineStarts.push(pos);
+                pos += line.length + 1;
+                if (outdent) {
+                    const removed = line.startsWith('\t') ? 1 : line.match(/^ {0,4}/)[0].length;
+                    changes.push(-removed);
+                    return line.slice(removed);
+                }
+                const add = start === end || line.length ? INDENT.length : 0;
+                changes.push(add);
+                return add ? INDENT + line : line;
+            });
+            const map = (p, keepLineStart) => {
+                if (p > to) return p + changes.reduce((a, b) => a + b, 0);
+                let i = lineStarts.length - 1;
+                while (i > 0 && lineStarts[i] > p) i--;
+                let shift = 0;
+                for (let j = 0; j < i; j++) shift += changes[j];
+                const col = p - lineStarts[i];
+                if (changes[i] < 0) return lineStarts[i] + shift + Math.max(0, col + changes[i]);
+                if (keepLineStart && col === 0) return lineStarts[i] + shift;
+                return p + shift + changes[i];
+            };
+            return {
+                from,
+                to,
+                text: newLines.join('\n'),
+                selectionStart: map(start, start !== end),
+                selectionEnd: map(end, false)
+            };
         }
 
         // Esc then Tab leaves the editor, so Tab indentation is not a keyboard trap.
@@ -2537,21 +2714,20 @@ print(greeting("World"))
                 return;
             }
 
-            if (mod && e.key === 'b') { e.preventDefault(); toggleMark('**'); }
-            if (mod && e.key === 'i') { e.preventDefault(); toggleMark('*'); }
-            if (mod && e.key === 'k') { e.preventDefault(); insertLink(); }
+            if (mod && e.key === 'b') { e.preventDefault(); wrapSelection('**', '**'); }
+            if (mod && e.key === 'i') { e.preventDefault(); wrapSelection('*', '*'); }
+            if (mod && e.key === 'k') { e.preventDefault(); wrapSelection('[', '](url)'); }
         });
 
-        // ============================================
-        // Start
-        // ============================================
-        setDocumentTitle(storageGet('markdown-filename'));
-        editor.value = knownContent ?? '';
-        updatePreview({ save: false });
-        setSaveState(knownContent ? '이 브라우저에 저장됨' : '쓰면 이 브라우저에 저장됩니다');
+
+        // Initial preview
+        if (savedContent === null) {
+            editor.value = templates.all;
+            updatePreview();
+        }
 
         if (missingLibraries.length) {
-            showNotice(`일부 라이브러리를 불러오지 못했습니다: ${missingLibraries.join(', ')}. 네트워크를 확인하고 새로고침하세요.`, { problem: true });
+            showToast(`일부 라이브러리를 불러오지 못했습니다: ${missingLibraries.join(', ')}`);
         }
     </script>
 </body>
