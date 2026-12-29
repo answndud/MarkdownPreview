@@ -1,4 +1,4 @@
-# 📝 Markdown Preview 기술 문서
+# 마크다운 미리보기 기술 문서
 
 > Marked.js와 Highlight.js를 활용한 실시간 마크다운 미리보기 구현
 
@@ -70,7 +70,7 @@
 
 ### 라이브러리 로딩 실패
 
-스크립트마다 `typeof`로 존재 여부를 확인합니다. Marked나 DOMPurify가 없으면 HTML을 만들지 않고 미리보기에 안내 문구와 원문(`textContent`)을 표시합니다. Highlight.js·KaTeX·확장 플러그인이 없으면 해당 기능만 건너뜁니다(수식은 TeX 원문 표시). 어느 경우든 편집과 자동 저장은 계속 동작하며, 누락된 라이브러리 이름을 토스트로 알립니다.
+스크립트마다 `typeof`로 존재 여부를 확인합니다. Marked나 DOMPurify가 없으면 HTML을 만들지 않고 미리보기에 안내 문구와 원문(`textContent`)을 표시합니다. Highlight.js·KaTeX·확장 플러그인이 없으면 해당 기능만 건너뜁니다(수식은 TeX 원문 표시). 어느 경우든 편집과 자동 저장은 계속 동작하며, 누락된 라이브러리 이름을 상태 줄에 알립니다.
 
 ---
 
@@ -98,12 +98,18 @@ const html = marked.parse(markdown);
 
 ```javascript
 marked.use({
-    gfm: true,        // GitHub Flavored Markdown 활성화
-    breaks: true,     // 줄바꿈을 <br>로 변환
-    extensions: mathExtensions   // $...$, $$...$$ 수식 토큰
+    gfm: true,
+    extensions: [frontMatterExtension, ...mathExtensions]   // front matter, $...$, $$...$$
 });
-marked.use(markedGfmHeadingId.gfmHeadingId(), markedFootnote());
+marked.use(headingId.gfmHeadingId());
+marked.use(footnote());
+
+marked.parse(markdown, { breaks });   // 줄바꿈 방식은 렌더링할 때마다 전달
 ```
+
+`breaks`가 `true`(기본값)면 줄바꿈 하나도 `<br>`이 됩니다. GitHub는 README 같은 문서 파일에서 줄바꿈 하나를 이어 붙이므로, 상태 줄에서 `GitHub README처럼 잇기`를 고르면 `false`로 바뀝니다.
+
+front matter는 문서 맨 앞에서만, 첫 줄이 `이름:` 형태일 때만 인식해 `<table class="front-matter">`로 출력합니다. 값은 모두 이스케이프합니다.
 
 Marked v12에는 `highlight` 옵션이 없으므로, 코드 하이라이팅은 렌더링 후 DOM에서 처리합니다(아래 참고).
 
@@ -162,7 +168,7 @@ preview.querySelectorAll('li input[type="checkbox"]').forEach(checkbox => {
 
 ```javascript
 const PURIFY_CONFIG = { SANITIZE_DOM: false, FORBID_TAGS: ['form'], FORBID_ATTR: ['name', 'formaction'] };
-preview.innerHTML = DOMPurify.sanitize(marked.parse(markdown), PURIFY_CONFIG);
+preview.innerHTML = DOMPurify.sanitize(parseMarkdown(marked, markdown, breaks).html, PURIFY_CONFIG);
 renderMathPlaceholders(preview);   // KaTeX
 // 이후 hljs.highlightElement(), 표/알림/체크박스 후처리
 ```
@@ -306,12 +312,7 @@ Highlight.js는 **190개 이상의 언어**를 지원합니다:
 
 ### GFM 활성화
 
-```javascript
-marked.use({
-    gfm: true,     // GFM 활성화
-    breaks: true   // 줄바꿈을 <br>로 (GFM 스타일)
-});
-```
+GFM은 `marked.use({ gfm: true })`로 켭니다([옵션 설정](#옵션-설정) 참고).
 
 ---
 
@@ -325,7 +326,7 @@ function updatePreview() {
     const markdown = editor.value;
     renderPreviewHtml(markdown);          // marked → DOMPurify → KaTeX
     // ... Highlight.js, 표/알림/체크박스 후처리, 코드 복사 버튼
-    storageSet('markdown-content', markdown);   // 자동 저장 (실패 시 1회 알림)
+    saveDocument();                       // 자동 저장 (탭 충돌이면 멈춤)
 }
 
 // 입력할 때마다 렌더링하지 않고, 입력이 120ms 멈추면 한 번 렌더링·저장
@@ -373,7 +374,11 @@ function replaceRange(from, to, text) {
 }
 ```
 
-문서 전체를 바꾸는 동작(템플릿, 지우기, 파일 드롭)은 확인 없이 바로 실행됩니다.
+문서 전체를 바꾸는 동작(새로 만들기, 파일 열기)은 `replaceDocument()`가 확인 없이 바로 실행하고, 상태 줄에 `이전 글로 되돌리기`를 표시합니다. 이어서 입력하면 이 버튼은 사라집니다.
+
+### 굵게와 기울임
+
+`toggleMarkAt(value, start, end, mark)`는 선택 영역 안팎의 `*` 개수를 세어 표시를 넣거나 뺍니다. `***글***`처럼 굵게와 기울임이 겹쳐도 하나만 바꿉니다.
 
 ### Tab 키 지원
 
@@ -421,7 +426,7 @@ document.getElementById('download-md').addEventListener('click', () => {
     // 5. 메모리 정리 (다운로드가 시작될 시간을 준 뒤 해제)
     setTimeout(() => URL.revokeObjectURL(url), 1000);
     
-    showToast('다운로드 완료!');
+    showNotice('파일로 저장했습니다.');
 });
 ```
 
@@ -459,9 +464,9 @@ document.getElementById('download-md').addEventListener('click', () => {
 
 ## 화면 동일 PDF 저장
 
-PDF 버튼은 브라우저 인쇄 기능을 호출하지 않습니다. 정리된 미리보기 DOM을 복제해 폭 700px의 PDF 전용 컨테이너(`.pdf-x`)에 넣고, 이 컨테이너만 `html2canvas`로 캡처합니다. 화면 스타일을 그대로 쓰지 않고 PDF 전용 스타일(14px 본문, 행간 1.65, GitHub 계열 색상)을 적용하며, 현재 라이트/다크 테마에 맞는 색만 고릅니다. 전체화면 읽기 모드의 글자 크기·폭·행간 설정은 반영되지 않습니다.
+PDF 버튼은 브라우저 인쇄 기능을 호출하지 않습니다. 정리된 미리보기 DOM을 복제해 폭 700px의 PDF 전용 컨테이너(`.pdf-x`)에 넣고, 이 컨테이너만 `html2canvas`로 캡처합니다. 화면 스타일을 그대로 쓰지 않고 PDF 전용 스타일(14px 본문, 행간 1.65, GitHub 계열 색상)을 적용하며, 현재 라이트/다크 테마에 맞는 색만 고릅니다. 읽기 모드의 글자 크기·폭·행간 설정은 반영되지 않습니다.
 
-`html { zoom: 0.9 }`가 캡처 크기를 바꾸지 않도록 캡처하는 동안 `zoom`을 1로 바꿉니다. 페이지 나눔 위치를 정하기 위한 블록 위치(`getBoundingClientRect`)도 **zoom을 되돌리기 전에** 측정해 캔버스 좌표와 어긋나지 않게 합니다. 블록 경계에서 A4 페이지를 나누므로 문단·코드 블록·표·이미지가 가능하면 잘리지 않으며, 한 페이지보다 긴 블록만 나뉩니다. `document.fonts.ready`와 이미지 로딩을 기다린 뒤 캡처합니다.
+캡처하는 동안 앱 화면(`#app`)을 숨기고, 끝나면 두 창의 스크롤 위치까지 되돌립니다. 블록 경계에서 A4 페이지를 나누므로 문단·코드 블록·표·이미지가 가능하면 잘리지 않으며, 한 페이지보다 긴 블록만 나뉩니다. PDF 전용 글꼴(Noto Sans KR, JetBrains Mono)은 처음 PDF를 저장할 때 내려받고, 실패하면 시스템 글꼴을 씁니다. 글꼴과 이미지 로딩을 기다린 뒤 캡처합니다.
 
 이 방식은 텍스트를 PDF의 선택 가능한 텍스트 레이어로 변환하지 않고 이미지로 보존합니다.
 
@@ -480,19 +485,20 @@ function storageSet(key, value) {
 }
 ```
 
-저장에 실패하면 토스트로 한 번 알리고, 다음에 저장이 성공할 때까지 반복해서 알리지 않습니다.
+저장 상태는 문서 이름 옆에 항상 표시합니다. 저장에 실패하면 파일로 저장하라고 안내하고, 페이지를 닫을 때 브라우저의 확인 창을 띄웁니다.
+
+### 탭 충돌
+
+모든 탭이 같은 키를 쓰므로, 각 탭은 마지막으로 읽거나 쓴 내용(`knownContent`)을 기억합니다. 저장 직전에 저장소의 내용이 그것과 다르면(`isSaveConflict`) 다른 탭이 쓴 글이므로 덮어쓰지 않고 저장을 멈춘 뒤, 어느 글을 남길지 묻습니다. `storage` 이벤트로 저장 전에도 알아챕니다.
 
 ### 복원
 
 페이지 로드 시 저장된 내용 복원. 빈 문자열도 "저장된 빈 문서"이므로 `null`과 구분합니다:
 
 ```javascript
-const savedContent = storageGet('markdown-content');
-if (savedContent !== null) {
-    editor.value = savedContent;
-    updatePreview();
-}
-// 저장된 내용이 없을 때만 전체 문법 예제 템플릿을 표시
+let knownContent = storageGet('markdown-content');
+editor.value = knownContent ?? '';
+updatePreview({ save: false });   // 저장된 글이 없으면 시작 안내를 표시
 ```
 
 ### 테마 저장
@@ -524,8 +530,9 @@ const theme = savedTheme || (matchMedia('(prefers-color-scheme: dark)').matches 
 {
     'markdown-content': '# 문서 내용...',
     'markdown-filename': '열었던 파일 이름.md',
+    'markdown-breaks': 'always' | 'github',    // 줄바꿈 방식
     'markdown-preview-theme': 'dark' | 'light',
-    'preview-font-size': '18',                 // 전체화면 읽기 모드 글자 크기(px)
+    'preview-font-size': '18',                 // 읽기 모드 글자 크기(px)
     'preview-reading-width-percent': '60',     // 읽기 폭(%)
     'preview-line-height': '1.87'              // 행간
 }
@@ -535,161 +542,28 @@ const theme = savedTheme || (matchMedia('(prefers-color-scheme: dark)').matches 
 
 ## UI/UX 구현
 
-### 분할 레이아웃
+### 화면 구성
 
-CSS Grid를 사용한 **50:50 분할**:
+위에서부터 상단 막대(문서 이름, 저장 상태, 동작), 작업 영역(편집기와 미리보기), 상태 줄(글자 수, 알림, 줄바꿈 방식, 테마)입니다. 스타일은 두 개로 나뉩니다.
 
-```css
-.editor-container {
-    display: grid;
-    grid-template-columns: 1fr 1fr;  /* 동일한 너비 */
-    gap: 20px;
-    flex: 1;
-    min-height: 0;  /* 중요: flex 자식의 오버플로우 처리 */
-}
-```
+- `#document-style`: 색 변수와 문서 스타일. HTML 저장 파일에도 복사됩니다.
+- 두 번째 `<style>`: 앱 화면 전용.
 
-### 반응형 디자인
+### 모바일
 
-모바일에서는 **세로 분할**하고, 상단 버튼은 글자를 유지한 채 줄바꿈합니다:
+860px 이하에서는 `쓰기`와 `보기` 중 하나만 보여 줍니다. 두 창을 같은 격자 칸에 겹치고 하나를 `visibility: hidden`으로 숨기므로, 숨은 창도 크기를 유지해 스크롤 동기화가 그대로 동작합니다.
 
-```css
-@media (max-width: 900px) {
-    .editor-container {
-        grid-template-columns: 1fr;         /* 1열 */
-        grid-template-rows: 1fr 1fr;        /* 2행 */
-    }
-    .header-actions {
-        flex-wrap: wrap;                    /* 버튼 라벨을 숨기지 않고 줄바꿈 */
-    }
-}
-```
+### 읽기 모드
 
-```
-Desktop (가로 분할)          Mobile (세로 분할)
-┌─────────┬─────────┐        ┌─────────────────┐
-│ Editor  │ Preview │        │     Editor      │
-│         │         │   →    ├─────────────────┤
-│         │         │        │     Preview     │
-└─────────┴─────────┘        └─────────────────┘
-```
+`#app`에 `reading` 클래스를 붙여 편집기를 숨기고 목차와 읽기 설정을 표시합니다. `keepReadingPlace(change)`가 화면 맨 위 블록과 그 안의 비율을 기억했다가 레이아웃이 바뀐 뒤 같은 위치로 되돌립니다. 모드 전환, 목차 열기, 글자·폭·행간 변경에 모두 사용하고, 읽기를 끝내면 편집기도 그 위치로 맞춥니다.
 
-### 전체화면 모드
+### 메뉴
 
-미리보기 패널만 전체화면(가운데 정렬 읽기 모드)으로 전환할 수 있습니다. 전체화면에서는 목차와 글자 크기·폭·행간 설정이 나타납니다.
+`새로 만들기`와 `내보내기`는 `role="menu"`이며 `↓`, `Enter`, `Space`로 열고 `↑`/`↓`/`Home`/`End`로 이동합니다. `Esc`는 메뉴를 닫고 버튼으로 포커스를 돌려줍니다.
 
-```javascript
-document.getElementById('fullscreen-preview').addEventListener('click', () => {
-    const panel = document.getElementById('preview-panel');
-    if (panel.classList.contains('fullscreen')) exitFullscreen(panel);
-    else panel.classList.add('fullscreen');
-});
+### 알림
 
-// ESC 키로 종료
-document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') {
-        document.querySelectorAll('.panel.fullscreen').forEach(panel => {
-            exitFullscreen(panel);
-        });
-    }
-});
-```
-
-```css
-.panel.fullscreen {
-    position: fixed;
-    top: 0;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    z-index: 1000;
-    border-radius: 0;
-}
-```
-
-### 드롭다운 메뉴
-
-템플릿 메뉴는 `role="menu"` / `role="menuitem"`과 `aria-expanded`를 사용하며 키보드로 조작할 수 있습니다: 버튼에서 `↓` 또는 `Enter`/`Space`로 열기, `↑`/`↓`/`Home`/`End`로 이동, `Enter`/`Space`로 선택, `Esc`로 닫고 버튼으로 포커스 복귀.
-
-```javascript
-function setTemplatesMenu(open, { focusItem = false, returnFocus = false } = {}) {
-    templatesMenu.classList.toggle('show', open);
-    templatesBtn.setAttribute('aria-expanded', String(open));
-    if (open && focusItem) templateItems[0].focus();
-    if (!open && returnFocus) templatesBtn.focus();
-}
-
-// 버튼 클릭 시 토글
-templatesBtn.addEventListener('click', (e) => {
-    e.stopPropagation();  // 이벤트 버블링 방지
-    setTemplatesMenu(!templatesMenu.classList.contains('show'), { focusItem: e.detail === 0 });
-});
-
-// 외부 클릭 시 닫기
-document.addEventListener('click', () => setTemplatesMenu(false));
-```
-
-**`stopPropagation()` 필요 이유**:
-
-```
-버튼 클릭
-    │
-    ├─ 버튼 리스너: 메뉴 열기
-    │
-    └─ 버블링 → document 리스너: 메뉴 닫기  ← 이걸 방지!
-```
-
-### 토스트 알림
-
-```javascript
-let toastTimer = null;
-function showToast(message, { top = false } = {}) {
-    // 기존 토스트와 타이머 제거
-    document.querySelector('.toast')?.remove();
-    clearTimeout(toastTimer);
-
-    // 새 토스트 생성 (화면용). 스크린 리더에는 #toast-live(aria-live)로 알림
-    const toast = document.createElement('div');
-    toast.className = 'toast';
-    toast.setAttribute('aria-hidden', 'true');
-    if (top) toast.classList.add('toast-top');
-    toast.textContent = message;
-    document.body.appendChild(toast);
-    document.getElementById('toast-live').textContent = message;
-
-    // 2초 후 제거
-    toastTimer = setTimeout(() => {
-        toast.remove();
-        document.getElementById('toast-live').textContent = '';
-    }, 2000);
-}
-```
-
-```css
-.toast {
-    position: fixed;
-    bottom: 30px;
-    left: 50%;
-    transform: translateX(-50%);
-    background: var(--bg-card);
-    color: var(--text-primary);
-    border: 1px solid var(--border-color);
-    padding: 12px 24px;
-    border-radius: 0;
-    animation: slideUp 0.3s ease;
-}
-
-@keyframes slideUp {
-    from { 
-        opacity: 0; 
-        transform: translateX(-50%) translateY(20px); 
-    }
-    to { 
-        opacity: 1; 
-        transform: translateX(-50%) translateY(0); 
-    }
-}
-```
+`showNotice()`는 상태 줄(`role="status"`)에 메시지를 표시합니다. 동작 버튼이 없는 알림은 4초(문제는 8초) 뒤 사라지고, 버튼이 있는 알림은 선택하거나 이어서 입력할 때까지 남습니다. 탭 충돌 알림은 다른 알림으로 덮이지 않습니다.
 
 ### 클립보드 복사
 
@@ -703,8 +577,8 @@ function copyText(text) {
 // Markdown 복사
 document.getElementById('copy-md').addEventListener('click', () => {
     copyText(editor.value).then(
-        () => showToast('Markdown 복사 완료!'),
-        () => showToast('클립보드에 복사하지 못했습니다')
+        () => showNotice('마크다운을 복사했습니다.'),
+        () => showNotice('클립보드에 복사하지 못했습니다.', { problem: true })
     );
 });
 ```
